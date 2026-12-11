@@ -15,7 +15,9 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
+import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
 import TauCeti.Geometry.Manifold.Diffeomorph.OpenSubset
+import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
@@ -46,6 +48,8 @@ charts of the sphere directly.
   (`TauCeti.coe_smul_puncturedSpace`), smoothly when its action on `V` is smooth.
 * `TauCeti.sphereProdRealDiffeomorph`: polar coordinates, the diffeomorphism
   `Sⁿ × ℝ ≃ V ∖ {0}`, `(u, t) ↦ exp t • u`.
+* `TauCeti.sphereProdRealDiffeomorphSphereWithoutPoles`: inverse stereographic projection of
+  scaled polar coordinates identifies the cylinder with the next-dimensional sphere minus two poles.
 * `TauCeti.radialPolarDiffeomorph`: positive-radius coordinates, the diffeomorphism
   `(0, ∞) × Sⁿ ≃ V ∖ {0}`, `(r, u) ↦ r • u`.
 * `TauCeti.radialCylinderEndDiffeomorph`: for `0 ≤ R`, the cylinder end with radius greater
@@ -174,6 +178,51 @@ theorem coe_sphereProdRealDiffeomorph_symm_apply_fst (v : puncturedSpace V) :
 theorem sphereProdRealDiffeomorph_symm_apply_snd (v : puncturedSpace V) :
     (sphereProdRealDiffeomorph (n := n) |>.symm v).2 = Real.log ‖(v : V)‖ :=
   (rfl)
+
+section SphereWithoutPoles
+
+open scoped TauCeti
+
+/-- The open complement of a point and its antipode in the unit sphere. -/
+abbrev sphereWithoutPoles {F : Type*} [NormedAddCommGroup F] (v : sphere (0 : F) 1) :
+    Opens (sphere (0 : F) 1) :=
+  ⟨{v}ᶜ ∩ {-v}ᶜ, isOpen_compl_singleton.inter isOpen_compl_singleton⟩
+
+variable (k : ℕ)
+
+local notation "E" => EuclideanSpace ℝ (Fin (k + 1))
+local notation "S" => sphere (0 : E) 1
+local notation "S'" => sphere (0 : EuclideanSpace ℝ (Fin (k + 1 + 1))) 1
+
+local instance instCylinderChartFinrank (l : ℕ) :
+    Fact (finrank ℝ (EuclideanSpace ℝ (Fin (l + 1))) = l + 1) :=
+  finrank_euclideanSpace_fin_succ_fact l
+
+private def doubledPuncturedSpace :
+    puncturedSpace E ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ puncturedSpace E :=
+  (Diffeomorph.smulAdd ∞ (2 : ℝ) (0 : E) two_ne_zero).subtype fun x ↦ by
+    simp [mem_puncturedSpace, Diffeomorph.smulAdd_apply]
+
+private theorem coe_doubledPuncturedSpace (x : puncturedSpace E) :
+    (doubledPuncturedSpace k x : E) = (2 : ℝ) • (x : E) := by
+  simp [doubledPuncturedSpace, Diffeomorph.smulAdd_apply]
+
+/-- The round cylinder is diffeomorphic to the next-dimensional sphere with its two poles
+removed, by inverse stereographic projection of scaled polar coordinates. -/
+def sphereProdRealDiffeomorphSphereWithoutPoles (v : S') :
+    (S × ℝ) ≃ₘ^∞⟮(𝓡 k).prod 𝓘(ℝ), 𝓡 (k + 1)⟯ sphereWithoutPoles v :=
+  (sphereProdRealDiffeomorph.trans (doubledPuncturedSpace k)).trans
+    (stereographicPuncturedDiffeomorph v).symm
+
+/-- The punctured-sphere cylinder chart projects its scaled radial coordinate from the pole. -/
+@[simp]
+theorem coe_sphereProdRealDiffeomorphSphereWithoutPoles_apply (v : S') (p : S × ℝ) :
+    (sphereProdRealDiffeomorphSphereWithoutPoles k v p : S') =
+      (stereographic' (k + 1) v).symm ((2 * Real.exp p.2) • (p.1 : E)) := by
+  simp [sphereProdRealDiffeomorphSphereWithoutPoles, Diffeomorph.coe_trans,
+    coe_doubledPuncturedSpace, smul_smul]
+
+end SphereWithoutPoles
 
 section Exterior
 
