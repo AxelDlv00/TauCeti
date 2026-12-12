@@ -14,6 +14,8 @@ import TauCeti.Geometry.Manifold.Riemannian.RicciFlow.MetricComparison
 
 A Ricci bound on a ball for the reference metric compares distances to those
 in any other slice, provided short paths joining the endpoints stay in the ball.
+The pointwise quadratic Ricci bound gives the pairing factor `exp (2 * K * |t - s|)`
+also used for filling-width comparison.
 Nonnegative Ricci curvature gives monotonicity of distance across the time interval.
 
 ## References
@@ -55,9 +57,13 @@ theorem IsRicciFlowOn.riemannianEDist_le_exp_mul_of_ricci_bound_on_ball
   rw [← hcoe]
   apply riemannianEDist_toWithMetric_le_mul_toWithMetric_of_ball hxy
   intro z hz v
-  exact TauCeti.Manifold.inner_self_le_exp_sq_of_ricci_bound g hS z v
-    (fun u hu ↦ by simpa only [(g u).ricciTensor_def] using hflow.hasDerivWithinAt u hu z v v)
-    K (fun u hu ↦ by simpa only [(g u).ricciTensor_def] using hRic u hu z hz v) hs ht
+  have hsq : (C : ℝ) ^ 2 = Real.exp ((2 * K) * |t - s|) := by
+    calc
+      _ = Real.exp (K * |t - s|) ^ 2 := rfl
+      _ = _ := by rw [pow_two, ← Real.exp_add, ← two_mul, ← mul_assoc]
+  rw [hsq]
+  exact (TauCeti.Manifold.inner_self_le_exp_mul_and_le_exp_mul_of_ricci_bound g hS z v
+    (fun u hu ↦ hflow.hasDerivWithinAt u hu z v v) K (fun u hu ↦ hRic u hu z hz v) hs ht).1
 
 /-- Nonnegative Ricci curvature makes the Riemannian extended distance between
 fixed points nonincreasing along a Ricci flow on a convex time set. -/
