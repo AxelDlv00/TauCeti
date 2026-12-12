@@ -94,6 +94,16 @@ namespace AlgebraicGeometry
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
 
+/-- The preimage of an intersection of opens is a pullback of their preimage open inclusions. -/
+theorem Scheme.Hom.isPullback_preimage_inf (U V : Y.Opens) :
+    IsPullback (X.homOfLE (f.preimage_mono (inf_le_left : U ⊓ V ≤ U)))
+      (X.homOfLE (f.preimage_mono (inf_le_right : U ⊓ V ≤ V)))
+      (f ⁻¹ᵁ U).ι (f ⁻¹ᵁ V).ι := by
+  exact (isPullback_opens_inf (f ⁻¹ᵁ U) (f ⁻¹ᵁ V)).of_iso
+    (X.isoOfEq (f.preimage_inf (U := U) (V := V)).symm) (Iso.refl _) (Iso.refl _) (Iso.refl _)
+    (by simp [← cancel_mono (Scheme.Opens.ι _)])
+    (by simp [← cancel_mono (Scheme.Opens.ι _)]) (by simp) (by simp)
+
 /-- The inverse-image open maps by an open immersion when the restriction over the
 target open is an isomorphism. -/
 instance Scheme.Hom.isOpenImmersion_preimage_ι_comp (U : Y.Opens)
