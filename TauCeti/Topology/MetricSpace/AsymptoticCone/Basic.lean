@@ -319,6 +319,24 @@ theorem dist_asymptoticConeDilation_le (hcomparison : RayComparison p) (c d : �
     dist_triangle (asymptoticConeDilation hcomparison c a)
       (asymptoticConeDilation hcomparison c b) (asymptoticConeDilation hcomparison d b)
 
+/-- The squared distance to a dilated cone point follows from the cone cosine law. -/
+theorem dist_sq_asymptoticConeDilation (hcomparison : RayComparison p)
+    (x z : AsymptoticCone p hcomparison) (a : ℝ≥0) :
+    dist x (asymptoticConeDilation hcomparison a z) ^ 2 =
+      (a : ℝ) ^ 2 * (asymptoticConeRadius hcomparison z : ℝ) ^ 2 +
+        (asymptoticConeRadius hcomparison x : ℝ) ^ 2 - a *
+          ((asymptoticConeRadius hcomparison z : ℝ) ^ 2 +
+            (asymptoticConeRadius hcomparison x : ℝ) ^ 2 - dist x z ^ 2) := by
+  obtain ⟨⟨r, u⟩, rfl⟩ := surjective_asymptoticConeProjection hcomparison x
+  obtain ⟨⟨s, v⟩, rfl⟩ := surjective_asymptoticConeProjection hcomparison z
+  have hnonneg (t : ℝ≥0) :
+      0 ≤ ((r : ℝ) - t) ^ 2 + r * t * dist u v ^ 2 := by positivity
+  simp only [asymptoticConeDilation_projection, dist_asymptoticConeProjection,
+    asymptoticConeRadius_projection, Real.sq_sqrt (hnonneg (a * s)),
+    Real.sq_sqrt (hnonneg s)]
+  simp only [NNReal.coe_mul]
+  ring
+
 /-- Rescaled distances between points on two rays converge to their projected cone distance. -/
 theorem tendsto_dist_asymptoticConeProjection (hcomparison : RayComparison p)
     (γ η : basedMinimizingRays p) (r s : ℝ≥0) :

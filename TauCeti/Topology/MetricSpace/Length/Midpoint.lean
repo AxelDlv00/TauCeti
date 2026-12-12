@@ -33,6 +33,26 @@ namespace TauCeti
 
 variable {X : Type*} [PseudoMetricSpace X] {α β : ℝ → X} {x y m : X}
 
+/-- If a compact set contains arbitrarily good approximate midpoints of two points, it contains
+an exact midpoint. -/
+theorem exists_midpoint_of_compact_approximation {K : Set X} (hK : IsCompact K)
+    (happrox : ∀ ε > (0 : ℝ), ∃ z ∈ K,
+      dist x z < dist x y / 2 + ε ∧ dist z y < dist x y / 2 + ε) :
+    ∃ z ∈ K, dist x z = dist x y / 2 ∧ dist z y = dist x y / 2 := by
+  let f : X → ℝ := fun z ↦ max (dist x z) (dist z y)
+  have hf : Continuous f := (continuous_const.dist continuous_id).max
+    (continuous_id.dist continuous_const)
+  obtain ⟨w, hw, _, _⟩ := happrox 1 zero_lt_one
+  obtain ⟨z, hzK, hz⟩ := hK.exists_isMinOn ⟨w, hw⟩ hf.continuousOn
+  have hmin : f z ≤ dist x y / 2 := by
+    apply le_of_forall_pos_le_add
+    intro ε hε
+    obtain ⟨w, hw, hxw, hwy⟩ := happrox ε hε
+    exact (hz hw).trans (max_lt hxw hwy).le
+  have hxz := (le_max_left (dist x z) (dist z y)).trans hmin
+  have hzy := (le_max_right (dist x z) (dist z y)).trans hmin
+  exact ⟨z, hzK, by linarith [dist_triangle x z y], by linarith [dist_triangle x z y]⟩
+
 /-- **Concatenation of geodesic segments at a midpoint.** If `m` is a midpoint of `x` and `y`,
 running a geodesic segment `α` from `x` to `m` and then a geodesic segment `β` from `m` to `y`, each
 at double speed as in `Path.trans`, gives a geodesic segment from `x` to `y`. -/
