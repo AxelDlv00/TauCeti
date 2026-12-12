@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Regularity
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Acceleration
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LocalFrame
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Riesz
 public import TauCeti.Geometry.Manifold.VectorField.Regularity
@@ -95,6 +96,42 @@ open Bundle FiberBundle Module NormedSpace Set VectorField
 open scoped ContDiff Manifold Topology
 
 noncomputable section
+
+/-- Reinstalling the metric packaged from the tangent bundle preserves its Levi-Civita
+connection. -/
+theorem Bundle.ContMDiffRiemannianMetric.leviCivitaConnection_ofIsContMDiffRiemannianBundle
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 2 M]
+    [r : RiemannianBundle (TangentSpace I : M → Type _)] {n : ℕ∞ω}
+    [IsContMDiffRiemannianBundle I n E (TangentSpace I : M → Type _)] (hn : 1 ≤ n) :
+    (let g := ofIsContMDiffRiemannianBundle
+      (IB := I) (n := n) (F := E) (V := (TangentSpace I : M → Type _))
+     letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+     letI : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
+       IsContMDiffRiemannianBundle.of_le hn
+     CovariantDerivative.leviCivitaConnection I M) =
+      (letI : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
+         IsContMDiffRiemannianBundle.of_le hn
+       CovariantDerivative.leviCivitaConnection I M) := by
+  let g := ofIsContMDiffRiemannianBundle
+    (IB := I) (n := n) (F := E) (V := (TangentSpace I : M → Type _))
+  have hr : (⟨g.toRiemannianMetric⟩ : RiemannianBundle (TangentSpace I : M → Type _)) = r :=
+    congrArg RiemannianBundle.mk
+      (toRiemannianMetric_ofIsContMDiffRiemannianBundle (IB := I) (n := n) (F := E))
+  -- The smoothness witness depends on the installed metric.
+  let Smooth (r' : RiemannianBundle (TangentSpace I : M → Type _)) : Prop :=
+    letI := r'
+    IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _)
+  let connection (r' : RiemannianBundle (TangentSpace I : M → Type _)) (hs : Smooth r') :=
+    @CovariantDerivative.leviCivitaConnection E _ _ H _ I M _ _ _ r' hs _
+  have smooth : Smooth r := IsContMDiffRiemannianBundle.of_le hn
+  have transport (r' : RiemannianBundle (TangentSpace I : M → Type _)) (heq : r' = r)
+      (hs : Smooth r') : connection r' hs = connection r smooth := by
+    subst r'
+    rfl
+  have hs : Smooth ⟨g.toRiemannianMetric⟩ := hr.symm ▸ smooth
+  exact transport _ hr hs
 
 namespace TauCeti.Manifold
 
