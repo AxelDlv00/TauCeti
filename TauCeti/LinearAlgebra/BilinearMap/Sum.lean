@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.BilinearMap
+public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
+public import Mathlib.LinearAlgebra.Basis.Defs
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Module.BigOperators
+import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Tactic.Ring
 
 /-!
@@ -24,6 +26,10 @@ When multiplication by two is injective on `P`, if the symmetrized values
 `B (φ k) (ψ l) + B (φ l) (ψ k)` are `(c k + c l) • p`, then `B` sends the convex combinations of
 `φ` and `ψ` with weights `ρ` to `(∑ k, ρ k * c k) • p`
 (`LinearMap.apply_sum_smul_sum_smul_of_add_eq`).
+
+If a bilinear form has zero off-diagonal entries in a finite basis, its value on a
+repeated vector is a sum of squared coordinates times the diagonal entries. Over a
+linearly ordered ring, positive diagonal entries imply positivity on nonzero vectors.
 -/
 
 public section
@@ -77,3 +83,42 @@ theorem apply_sum_smul_sum_smul_of_add_eq (B : M →ₗ[R] N →ₗ[R] P) (h2 : 
         exact Finset.sum_congr rfl fun k _ ↦ by rw [Finset.sum_smul]
 
 end LinearMap
+
+namespace LinearMap.BilinForm
+
+variable {R M ι : Type*} [AddCommMonoid M]
+
+/-- A bilinear form diagonal in a finite basis evaluates on a repeated vector as the
+sum of its squared coordinates weighted by the diagonal entries. -/
+theorem apply_self_eq_sum_sq_of_iIsOrtho [CommSemiring R] [Module R M] [Fintype ι]
+    (B : LinearMap.BilinForm R M) (b : Module.Basis ι R M)
+    (hoff : B.iIsOrtho b) (v : M) :
+    B v v = ∑ i, (b.repr v i) ^ 2 * B (b i) (b i) := by
+  classical
+  conv_lhs => rw [← b.sum_repr v, B.apply_sum_smul_sum_smul]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Finset.sum_eq_single i]
+  · simp [pow_two, mul_assoc]
+  · intro j _ hji
+    simp [iIsOrtho_def.mp hoff i j hji.symm]
+  · simp
+
+/-- A bilinear form diagonal in a finite basis with positive diagonal entries is
+positive on every nonzero vector. -/
+theorem apply_self_pos_of_iIsOrtho [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+    [Module R M] [Finite ι] (B : LinearMap.BilinForm R M) (b : Module.Basis ι R M)
+    (hoff : B.iIsOrtho b)
+    (hdiag : ∀ i, 0 < B (b i) (b i)) {v : M} (hv : v ≠ 0) : 0 < B v v := by
+  let := Fintype.ofFinite ι
+  have hrepr : ∃ i, b.repr v i ≠ 0 := by
+    by_contra! hall
+    apply hv
+    apply b.repr.injective
+    ext i
+    simpa using hall i
+  obtain ⟨i, hi⟩ := hrepr
+  rw [B.apply_self_eq_sum_sq_of_iIsOrtho b hoff,
+    Finset.sum_pos_iff_of_nonneg (fun j _ ↦ mul_nonneg (sq_nonneg _) (hdiag j).le)]
+  exact ⟨i, Finset.mem_univ i, mul_pos (sq_pos_of_ne_zero hi) (hdiag i)⟩
+
+end LinearMap.BilinForm
