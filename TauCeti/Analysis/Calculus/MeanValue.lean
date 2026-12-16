@@ -348,6 +348,20 @@ theorem norm_image_sub_le_of_norm_hasFDerivWithin_apply_le
     exact hbound _ (lineMap_mem_segment ℝ _ _ (Ico_subset_Icc_self ht))
   simpa [γ] using norm_image_sub_le_of_norm_deriv_le_segment_01' hd hb
 
+/-- The distance between two curves that agree at a point grows at most at the sum of
+their derivative bounds on a convex set containing both parameters. -/
+theorem norm_sub_le_of_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f g : ℝ → E} {U : Set ℝ} {c s C D : ℝ} (hU : Convex ℝ U)
+    (hf : ∀ x ∈ U, DifferentiableAt ℝ f x) (hg : ∀ x ∈ U, DifferentiableAt ℝ g x)
+    (hfC : ∀ x ∈ U, ‖deriv f x‖ ≤ C) (hgD : ∀ x ∈ U, ‖deriv g x‖ ≤ D)
+    (hc : c ∈ U) (hs : s ∈ U) (heq : f c = g c) :
+    ‖g s - f s‖ ≤ (C + D) * ‖s - c‖ := by
+  have hfL := hU.norm_image_sub_le_of_norm_deriv_le hf hfC hc hs
+  have hgL := hU.norm_image_sub_le_of_norm_deriv_le hg hgD hc hs
+  have he : g s - f s = (g s - g c) - (f s - f c) := by rw [heq]; abel
+  rw [he]
+  exact (norm_sub_le _ _).trans (by linarith only [hfL, hgL])
+
 end Convex
 
 namespace UniformEquicontinuousOn

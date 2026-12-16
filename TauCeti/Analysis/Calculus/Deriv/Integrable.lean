@@ -1,11 +1,12 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.Calculus.ContDiff.Deriv
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
@@ -13,7 +14,9 @@ public import Mathlib.Topology.EMetricSpace.Lipschitz
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.DistLEIntegral
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.CauchySchwarz
 
 /-!
 # Integrability of ordinary derivatives
@@ -30,12 +33,21 @@ satisfies Dini's condition there: its difference quotient at `x` is integrable n
 * `LipschitzWith.integrableOn_pow_mul_deriv_sq`: scalar version for `f : ℝ → ℝ`.
 * `DifferentiableAt.exists_intervalIntegrable_inv_smul_sub`: Dini's condition at a point of
   differentiability.
+* `ContinuousOn.sq_norm_sub_le_mul_integral_sq`: squared endpoint displacement is bounded
+  by interval length times the integral of the squared speed.
+* `ContinuousOn.sq_norm_sub_right_le_integral_sq`: bound displacement to the right endpoint
+  by the energy on a larger subinterval.
+
+## References
+
+* https://github.com/frenzymath/lean-eval-submissions
+* https://github.com/frenzymath/PoincareConjecture
 -/
 
 public section
 
 open MeasureTheory Set
-open scoped NNReal Topology
+open scoped NNReal Topology intervalIntegral
 
 namespace TauCeti
 
@@ -95,3 +107,43 @@ theorem _root_.DifferentiableAt.exists_intervalIntegrable_inv_smul_sub {E : Type
   exact ⟨δ, hδ, hint⟩
 
 end TauCeti
+
+namespace ContinuousOn
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {a b : ℝ}
+
+/-- Squared displacement on an interval is at most its length times the integral of the
+squared speed. The curve is continuous up to the endpoints and C¹ inside. -/
+theorem sq_norm_sub_le_mul_integral_sq (hf : ContinuousOn f (Icc a b)) (hab : a ≤ b)
+    (hd : ContDiffOn ℝ 1 f (Ioo a b))
+    (hi : IntervalIntegrable (fun s ↦ ‖deriv f s‖ ^ 2) volume a b) :
+    ‖f b - f a‖ ^ 2 ≤ (b - a) * ∫ s in a..b, ‖deriv f s‖ ^ 2 := by
+  have hdc := hd.continuousOn_deriv_of_isOpen isOpen_Ioo le_rfl
+  have hconst : IntervalIntegrable (fun _ : ℝ ↦ (1 : ℝ)⁻¹) volume a b := intervalIntegrable_const
+  obtain ⟨hV, hcs⟩ := TauCeti.intervalIntegrable_and_sq_integral_le_weighted
+    (w := fun _ ↦ 1) hab (hdc.norm.aestronglyMeasurable measurableSet_Ioo)
+    (ae_of_all _ fun _ ↦ zero_lt_one) (by simpa only [one_mul] using hi)
+    hconst
+  have hdist := norm_sub_le_integral_of_norm_deriv_le_of_le hab hf (hd.differentiableOn one_ne_zero)
+    (ae_of_all _ fun _ _ ↦ le_rfl) hV
+  simp only [one_mul, inv_one, intervalIntegral.integral_const, smul_eq_mul, mul_one] at hcs
+  exact (pow_le_pow_left₀ (norm_nonneg _) hdist 2).trans (by rwa [mul_comm])
+
+/-- Squared displacement to the right endpoint is bounded by the length and squared-speed
+integral of any larger subinterval with that endpoint. -/
+theorem sq_norm_sub_right_le_integral_sq (hf : ContinuousOn f (Icc a b)) {l s : ℝ}
+    (hal : a ≤ l) (hls : l ≤ s) (hsb : s ≤ b) (hd : ContDiffOn ℝ 1 f (Ioo a b))
+    (hi : IntervalIntegrable (fun t ↦ ‖deriv f t‖ ^ 2) volume l b) :
+    ‖f b - f s‖ ^ 2 ≤ (b - l) * ∫ t in l..b, ‖deriv f t‖ ^ 2 := by
+  have his : IntervalIntegrable (fun t ↦ ‖deriv f t‖ ^ 2) volume s b :=
+    hi.mono_set (by simpa only [uIcc_of_le hsb, uIcc_of_le (hls.trans hsb)] using
+      Icc_subset_Icc_left hls)
+  have htail := intervalIntegral.integral_mono_interval hls hsb le_rfl
+    (ae_of_all _ fun _ ↦ sq_nonneg _) hi
+  exact ((hf.mono (Icc_subset_Icc_left (hal.trans hls))).sq_norm_sub_le_mul_integral_sq hsb
+    (hd.mono (Ioo_subset_Ioo_left (hal.trans hls))) his).trans
+    (mul_le_mul (sub_le_sub_left hls b) htail
+      (intervalIntegral.integral_nonneg hsb fun _ _ ↦ sq_nonneg _)
+      (sub_nonneg.mpr (hls.trans hsb)))
+
+end ContinuousOn

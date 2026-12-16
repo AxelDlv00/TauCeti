@@ -65,6 +65,8 @@ It records that a quotient `p / q` with `0 < q` is bounded by `c` in absolute va
 It also gives, for `s < r`, a step `0 < δ ≤ 1` with `s + δ < r`
 (`TauCeti.exists_pos_le_one_add_lt`): inductions that shrink a window by a step at each order, with
 constants that need the step to be at most one, take their steps this way.
+For a positive scale bound `r` and error tolerance `ε`, and any coefficient `C`,
+`TauCeti.exists_pos_lt_mul_le` gives `0 < d < r` and `C * d ≤ ε`.
 
 It further records the power inequality `L * r ^ (n - 1) ≤ 2 ^ (n + 1) * ((m + 1) * (r / 2) ^ n)`
 from `L / (2 r) < m + 1`, which bounds the volume of a convex set containing a ball and a point.
@@ -775,6 +777,17 @@ theorem exists_pos_le_one_add_lt {α : Type*} [Field α] [LinearOrder α] [IsStr
     {s r : α} (hs : s < r) : ∃ δ, 0 < δ ∧ δ ≤ 1 ∧ s + δ < r :=
   ⟨min 1 ((r - s) / 2), lt_min one_pos (by linarith), min_le_left _ _,
     by linarith [min_le_right 1 ((r - s) / 2)]⟩
+
+/-- Choose a positive scale strictly below `r` with its product by `C` at most `ε`. -/
+theorem exists_pos_lt_mul_le {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α]
+    {r C ε : α} (hr : 0 < r) (hε : 0 < ε) :
+    ∃ d, 0 < d ∧ d < r ∧ C * d ≤ ε := by
+  obtain ⟨δ, hδ, hεδ⟩ := exists_pos_mul_lt hε (max C 0)
+  let d := min (r / 2) δ
+  have hd : 0 < d := lt_min (half_pos hr) hδ
+  refine ⟨d, hd, (min_le_left _ _).trans_lt (half_lt_self hr), ?_⟩
+  exact ((mul_le_mul_of_nonneg_right (le_max_left C 0) hd.le).trans
+    (mul_le_mul_of_nonneg_left (min_le_right _ _) (le_max_right C 0))).trans hεδ.le
 
 end TauCeti
 
