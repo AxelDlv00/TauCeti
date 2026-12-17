@@ -6,6 +6,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import Mathlib.AlgebraicGeometry.Sites.Representability
+public import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 public import TauCeti.CategoryTheory.Sites.Over.Basic
 
 /-!
@@ -17,6 +18,9 @@ test schemes.
 
 The relative criterion follows from the absolute open-chart criterion by applying the native
 presheaf of pairs consisting of a structure morphism and a relative section.
+
+For a presheaf already represented by a scheme, a chart satisfying the injectivity and
+open inverse image conditions on all schemes gives an open immersion into that scheme.
 
 ## References
 
@@ -30,6 +34,27 @@ open CategoryTheory Limits Opposite
 universe u
 
 namespace AlgebraicGeometry.Scheme.LocalRepresentability
+
+/-- A chart with injective restriction along all test morphisms and open inverse images
+defines an open immersion into a representing scheme. -/
+theorem isOpenImmersion_of_chart {S : Scheme.{u}} {P : (Over S)ᵒᵖ ⥤ Type*} {A Y : Over S}
+    (r : P.RepresentableBy Y) (ζ : P.obj (op A))
+    (hinj : ∀ {W : Over S} (c d : W ⟶ A), P.map c.op ζ = P.map d.op ζ → c = d)
+    (hopen : ∀ (T : Over S) (x : P.obj (op T)), ∃ U : T.left.Opens,
+      ∀ (W : Over S) (a : W ⟶ T),
+        (∃ c : W ⟶ A, P.map a.op x = P.map c.op ζ) ↔ Set.range a.left ⊆ U) :
+    IsOpenImmersion (r.homEquiv.symm ζ).left := by
+  obtain ⟨U, hU⟩ := hopen Y (r.homEquiv (𝟙 Y))
+  let ψ := r.homEquiv.symm ζ
+  have hψ : r.homEquiv ψ = ζ := r.homEquiv.apply_symm_apply ζ
+  have factor {W : Over S} (a : W ⟶ Y) (c : W ⟶ A) :
+      c ≫ ψ = a ↔ r.homEquiv a = P.map c.op ζ := by
+    rw [← r.homEquiv.injective.eq_iff, r.homEquiv_comp, hψ, eq_comm]
+  have : Mono ψ := ⟨fun c d h ↦ hinj c d
+    (((factor (d ≫ ψ) c).mp h).symm.trans ((factor (d ≫ ψ) d).mp rfl))⟩
+  apply Scheme.isOpenImmersion_of_factorsThrough ψ U
+  intro W a
+  simpa only [← r.homEquiv_eq a, ← factor a] using hU W a
 
 variable {S : Scheme.{u}} (P : (Over S)ᵒᵖ ⥤ Type u)
 
