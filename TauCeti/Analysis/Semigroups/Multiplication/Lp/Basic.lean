@@ -116,6 +116,11 @@ def ContractionSemigroup.ofLpMultiplication (hp : p ≠ ∞) (m : ι → ℝ≥0
   continuousAt_zero' := lpMultiplicationOperator_continuousAt_zero hp m
   contracting := lpMultiplicationOperator_norm_le m
 
+/-- The contraction semigroup for the nonnegative real diagonal multiplier on `ℓ²`. -/
+abbrev ContractionSemigroup.ofLpMultiplicationL2 (m : ι → ℝ≥0) :
+    ContractionSemigroup (lp (fun _ : ι => ℝ) 2) :=
+  ofLpMultiplication (p := 2) (by norm_num) m
+
 /-- Coordinate action of the ℓᵖ multiplication semigroup. -/
 @[simp]
 theorem ContractionSemigroup.ofLpMultiplication_apply_apply_apply (hp : p ≠ ∞)
