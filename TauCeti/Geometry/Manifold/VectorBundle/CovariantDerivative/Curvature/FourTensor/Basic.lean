@@ -23,6 +23,7 @@ Its algebraic Ricci and scalar contractions match `CovariantDerivative.ricciTens
 * `CovariantDerivative.curvatureFourTensor_eq_riemannCurvatureTensor`
 * `CovariantDerivative.curvatureFourTensor_apply`
 * `CovariantDerivative.curvatureFourTensor_antisymm_first`
+* `CovariantDerivative.curvatureFourTensorSlotSum`
 * `CovariantDerivative.ricci_curvatureFourTensor`
 * `CovariantDerivative.scalar_curvatureFourTensor`
 * `CovariantDerivative.curvatureFourTensor_eq_smul_constantCurvature`
@@ -77,6 +78,25 @@ theorem curvatureFourTensor_antisymm_first (x : M) (u v z w : TangentSpace I x) 
     cov.curvatureFourTensor x ![u, v, z, w] = -cov.curvatureFourTensor x ![v, u, z, w] := by
   simpa only [cov.curvatureFourTensor_eq_riemannCurvatureTensor] using
     cov.riemannCurvatureTensor_antisymm_first x u v w z
+
+/-- The four slot replacements by the tangent curvature endomorphism. The Ricci identity
+for a covariant four-tensor uses the negative of this sum. -/
+def curvatureFourTensorSlotSum (x : M) (a b : TangentSpace I x) : FourTensor (TangentSpace I x) :=
+  (cov.curvatureFourTensor x).endomorphismSlotSum
+    (cov.curvatureTensor x a b).toContinuousLinearMap
+
+/-- Evaluation of the four curvature slot actions. -/
+theorem curvatureFourTensorSlotSum_def (x : M) (a b u v z w : TangentSpace I x) :
+    cov.curvatureFourTensorSlotSum x a b ![u, v, z, w] =
+      let r := cov.curvatureFourTensor x
+      let K := cov.curvatureTensor x a b
+      r ![K u, v, z, w] + r ![u, K v, z, w] + r ![u, v, K z, w] + r ![u, v, z, K w] := by
+  exact FourTensor.endomorphismSlotSum_apply_vec _ _ _ _ _ _
+
+/-- Coincident curvature directions give zero action on the four slots. -/
+@[simp] theorem curvatureFourTensorSlotSum_self (x : M) (a : TangentSpace I x) :
+    cov.curvatureFourTensorSlotSum x a a = 0 := by
+  simp [curvatureFourTensorSlotSum]
 
 /-- The algebraic Ricci contraction of `curvatureFourTensor` is `ricciTensor`. -/
 @[simp]
