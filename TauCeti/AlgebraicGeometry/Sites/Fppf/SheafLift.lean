@@ -19,7 +19,7 @@ sheafification is not available, since the plus construction takes colimits over
 which are only `(u + 1)`-small; so abelian sheaves in `AddCommGrpCat.{u}` on it are not known to
 form an abelian category. With values in `AddCommGrpCat.{u + 1}` sheafification exists, and these
 sheaves form a Grothendieck abelian category
-(`AlgebraicGeometry.Scheme.isGrothendieckAbelian_sheaf_over`), which has injective resolutions and
+(`CategoryTheory.Sheaf.instIsGrothendieckAbelianAddCommGrpCat`), which has injective resolutions and
 `Ext` groups. They are the coefficients of fppf cohomology.
 
 The sheaves of the big site in `TauCeti/AlgebraicGeometry/Sites/Big/StructureSheaf.lean`, such as
