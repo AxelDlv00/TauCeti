@@ -110,6 +110,8 @@ This file records general-purpose facts about open subsets of schemes.
   `V i`.
 * `AlgebraicGeometry.IsAffineOpen.isAffineHom_ι`: an affine open in a scheme with affine
   diagonal has affine inclusion.
+* `AlgebraicGeometry.IsAffineOpen.inf_of_le`: affine opens contained in a common affine open
+  have affine intersection.
 * `AlgebraicGeometry.Scheme.exists_basicOpen_eq_of_isCompl`: an open and closed subset of a
   scheme is the basic open of a global function, namely the one that is `1` on it and `0` on its
   complement.
@@ -263,6 +265,15 @@ lemma _root_.AlgebraicGeometry.IsAffineOpen.isAffineHom_ι (hU : IsAffineOpen U)
   ⟨fun V hV ↦ U.ι.isAffineOpen_iff_of_isOpenImmersion.mp (by
     rw [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι]
     exact hU.inf hV)⟩
+
+/-- Two affine opens contained in the same affine open have affine intersection. -/
+lemma _root_.AlgebraicGeometry.IsAffineOpen.inf_of_le {A B C : X.Opens} (hA : IsAffineOpen A)
+    (hB : IsAffineOpen B) (hC : IsAffineOpen C) (hBA : B ≤ A) (hCA : C ≤ A) :
+    IsAffineOpen (B ⊓ C) :=
+  have : IsIso (Limits.pullback.diagonal (𝟙 X)) :=
+    (Limits.pullback.isIso_diagonal_iff (𝟙 X)).mpr inferInstance
+  (isAffineHom_diagonal_iff (f := 𝟙 X)).1 inferInstance A hA B (by simpa using hBA) C
+    (by simpa using hCA) hB hC
 
 /-- On a scheme with affine diagonal, for instance a separated one, a nonempty finite intersection
 of affine opens is affine. -/
@@ -784,6 +795,11 @@ lemma Scheme.opensRange_homOfLE_sup_eq_top {T V W : X.Opens} (hV : V ≤ T) (hW 
     (h : T ≤ V ⊔ W) : (X.homOfLE hV).opensRange ⊔ (X.homOfLE hW).opensRange = ⊤ := by
   simpa only [Scheme.opensRange_homOfLE, ← Scheme.Hom.preimage_sup, Scheme.Opens.ι_preimage_self,
     top_le_iff] using T.ι.preimage_mono h
+
+/-- The image of the inverse image of an open along an open inclusion is their intersection. -/
+theorem Scheme.Opens.ι_image_preimage (W T : X.Opens) :
+    W.ι ''ᵁ W.ι ⁻¹ᵁ T = T ⊓ W := by
+  rw [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι, inf_comm]
 
 /-- Intersecting a fixed open with two nested opens preserves their inclusion. -/
 theorem Scheme.Opens.ι_image_preimage_mono {V W : X.Opens} (h : W ≤ V) (T : X.Opens) :
