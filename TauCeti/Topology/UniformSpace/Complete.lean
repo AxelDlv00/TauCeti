@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Topology.UniformSpace.Cauchy
 public import Mathlib.Topology.UniformSpace.CompleteSeparated
+public import Mathlib.Topology.MetricSpace.Lipschitz
+public import Mathlib.Topology.Instances.Real.Lemmas
 
 /-!
 # Completeness of subsets and transfer between uniformities
@@ -15,6 +17,8 @@ A closed subset of a complete subset of a uniform space is complete
 (`IsComplete.of_isClosed_subset`). A map uniformly continuous on a set, with values in a complete
 space, has a limit within the set at every point of its closure
 (`UniformContinuousOn.exists_tendsto_nhdsWithin`).
+In particular a Lipschitz curve has a left limit at the end of an interval
+(`TauCeti.exists_tendsto_nhdsLT_of_lipschitzOnWith`).
 
 A continuous identity transfers limits of Cauchy sequences from a complete reference uniformity.
 A countable basis for the target uniformity allows this sequential criterion to imply completeness.
@@ -90,3 +94,14 @@ theorem UniformContinuousOn.exists_tendsto_nhdsWithin {α β : Type*} [UniformSp
   have := mem_closure_iff_nhdsWithin_neBot.1 hx
   exact CompleteSpace.complete
     ((cauchy_nhds.mono nhdsWithin_le_nhds).map_of_le hf inf_le_right)
+
+open scoped NNReal Topology in
+/-- A Lipschitz curve into a complete pseudometric space admits a limit at the right endpoint. -/
+theorem TauCeti.exists_tendsto_nhdsLT_of_lipschitzOnWith {Y : Type*} [PseudoMetricSpace Y]
+    [CompleteSpace Y] {a T : ℝ} (haT : a < T)
+    {f : ℝ → Y} {L : ℝ≥0} (hf : LipschitzOnWith L f (Set.Ico a T)) :
+    ∃ p, Filter.Tendsto f (𝓝[<] T) (𝓝 p) := by
+  rw [← nhdsWithin_Ico_eq_nhdsLT haT]
+  apply hf.uniformContinuousOn.exists_tendsto_nhdsWithin
+  rw [closure_Ico haT.ne]
+  exact ⟨haT.le, le_rfl⟩
