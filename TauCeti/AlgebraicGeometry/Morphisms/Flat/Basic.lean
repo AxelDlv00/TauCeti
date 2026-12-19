@@ -74,6 +74,15 @@ instance flat_specAlgebraMap (R S : Type u) [CommRing R] [CommRing S] [Algebra R
     [Module.Flat R S] : Flat (Spec.algebraMap R S) :=
   HasRingHomProperty.Spec_iff.mpr (RingHom.flat_algebraMap_iff.mpr inferInstance)
 
+/-- Every morphism between spectra of fields is flat. -/
+instance flat_spec_field {K L : Type u} [Field K] [Field L]
+    (f : Spec (.of K) ⟶ Spec (.of L)) : Flat f := by
+  let : Algebra L K := (Spec.preimage f).hom.toAlgebra
+  have hf : Spec.algebraMap L K = f := by
+    rw [Spec.algebraMap, RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom, Spec.map_preimage]
+  rw [← hf]
+  exact flat_specAlgebraMap L K
+
 /-- If `S` is faithfully flat over `R`, then `Spec S ⟶ Spec R` is surjective. -/
 instance surjective_specAlgebraMap (R S : Type u) [CommRing R] [CommRing S] [Algebra R S]
     [Module.FaithfullyFlat R S] : Surjective (Spec.algebraMap R S) :=

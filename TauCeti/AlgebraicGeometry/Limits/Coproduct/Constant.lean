@@ -65,6 +65,14 @@ theorem sigmaConstOverι_left (i : ι) :
     (sigmaConstOverι (S := S) i).left = Sigma.ι (fun _ : ι ↦ S) i :=
   (rfl)
 
+/-- Every point of the coproduct of copies of the base belongs to one of its summands. -/
+theorem sigmaConstOverι_jointly_surjective (x : (sigmaConstOver (S := S) ι).left) :
+    ∃ i : ι, ∃ y : S, (sigmaConstOverι (S := S) i).left y = x := by
+  obtain ⟨i, y, h⟩ := sigmaι_jointly_surjective (fun _ : ι ↦ S) x
+  refine ⟨i, y, ?_⟩
+  rw [sigmaConstOverι_left]
+  exact h
+
 private theorem exists_section_sigmaConstOver_of_pair
     {P : (Over S)ᵒᵖ ⥤ Type (u + 1)}
     {a : ι → P.obj (op (Over.mk (𝟙 S)))}
