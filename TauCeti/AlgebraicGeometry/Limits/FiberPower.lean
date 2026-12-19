@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
+public import TauCeti.AlgebraicGeometry.Geometrically.Integral
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
 
@@ -14,7 +15,8 @@ import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
 # Fibre powers of schemes
 
 The `n`-fold fibre power of a morphism `f : X ⟶ S` is formed by repeatedly taking the fibre
-product with `X` over `S`. Its structure morphism is proper whenever `f` is proper.
+product with `X` over `S`. Its structure morphism is proper whenever `f` is proper,
+and geometrically integral whenever `f` is geometrically integral and locally of finite type.
 -/
 
 public section
@@ -35,5 +37,18 @@ instance isProper_tensorPow_hom {S : Scheme.{u}} {X : Over S} [IsProper X.hom] (
   | succ n ih =>
     rw [tensorPow_succ, Over.tensorObj_hom]
     exact inferInstanceAs (IsProper (pullback.fst X.hom (tensorPow X n).hom ≫ X.hom))
+
+/-- Fibre powers of a geometrically integral, locally finite type scheme over the base
+are geometrically integral over that base. -/
+theorem geometricallyIntegral_tensorPow_hom {S : Scheme.{u}} {X : Over S}
+    [GeometricallyIntegral X.hom] [LocallyOfFiniteType X.hom] (n : ℕ) :
+    GeometricallyIntegral (tensorPow X n).hom := by
+  induction n with
+  | zero =>
+    rw [tensorPow_zero]
+    exact geometricallyIntegral_tensorUnit_hom S
+  | succ n ih =>
+    rw [tensorPow_succ, Over.tensorObj_hom]
+    exact GeometricallyIntegral.pullback_fst_comp X.hom (tensorPow X n).hom
 
 end TauCeti.AlgebraicGeometry
