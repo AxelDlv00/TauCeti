@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.IsIso
+public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
 public import Mathlib.AlgebraicGeometry.Morphisms.RingHomProperties
 public import TauCeti.CategoryTheory.Comma.Over
 import Mathlib.AlgebraicGeometry.PullbackCarrier
@@ -369,6 +370,44 @@ theorem Scheme.Hom.morphismRestrictArrowIso_hom_right_comp {U V : Scheme.{u}}
     (h : i ≫ f = g ≫ j) (he : f ⁻¹ᵁ j.opensRange = i.opensRange) :
     (f.morphismRestrictArrowIso g h he).hom.right ≫ j = j.opensRange.ι := by
   simp [morphismRestrictArrowIso, Arrow.isoMk']
+
+/-- The preimage of an affine open under a quasi-compact morphism is compact. -/
+theorem Scheme.Hom.compactSpace_preimage_of_isAffineOpen {X S : Scheme.{u}} (f : X ⟶ S)
+    [QuasiCompact f] {U : S.Opens} (hU : IsAffineOpen U) : CompactSpace (f ⁻¹ᵁ U) :=
+  isCompact_iff_compactSpace.mp (f.isCompact_preimage hU.isCompact)
+
+/-- The inverse image of an affine open is a scheme over the spectrum of its base ring. -/
+@[instance_reducible]
+noncomputable def Scheme.Hom.preimageOverAffineOpen {X S : Scheme.{u}} (f : X ⟶ S)
+    {U : S.Opens} (hU : IsAffineOpen U) : (f ⁻¹ᵁ U).toScheme.Over (Spec (.of Γ(S, U))) :=
+  ⟨(f ∣_ U) ≫ hU.isoSpec.hom⟩
+
+/-- The structure map of the inverse image of an affine open in affine coordinates. -/
+@[simp]
+lemma Scheme.Hom.preimageOverAffineOpen_over {X S : Scheme.{u}} (f : X ⟶ S)
+    {U : S.Opens} (hU : IsAffineOpen U) :
+    letI := f.preimageOverAffineOpen hU
+    (f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U)) =
+      (f ∣_ U) ≫ hU.isoSpec.hom := (rfl)
+
+/-- The affine-coordinate structure morphism inherits every isomorphism-invariant morphism
+property of the restriction to the affine open. -/
+theorem Scheme.Hom.property_preimageOverAffineOpen {X S : Scheme.{u}} (f : X ⟶ S)
+    {U : S.Opens} (hU : IsAffineOpen U) (P : MorphismProperty Scheme.{u}) [P.RespectsIso]
+    (h : P (f ∣_ U)) :
+    letI := f.preimageOverAffineOpen hU
+    P ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U))) := by
+  rw [f.preimageOverAffineOpen_over hU, P.cancel_right_of_respectsIso]
+  exact h
+
+/-- The affine-coordinate structure map expressed through `resLE` on the full inverse image. -/
+lemma Scheme.Hom.preimageOverAffineOpen_over_eq_resLE_comp_isoSpec_hom {X S : Scheme.{u}}
+    (f : X ⟶ S)
+    {U : S.Opens} (hU : IsAffineOpen U) :
+    letI := f.preimageOverAffineOpen hU
+    (f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U)) =
+      f.resLE U (f ⁻¹ᵁ U) le_rfl ≫ hU.isoSpec.hom := by
+  rw [f.preimageOverAffineOpen_over hU, f.resLE_eq_morphismRestrict]
 
 end AlgebraicGeometry
 

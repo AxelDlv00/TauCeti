@@ -7,7 +7,8 @@ module
 
 public import Mathlib.AlgebraicGeometry.Fiber
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
-public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
+public import TauCeti.AlgebraicGeometry.ResidueField
+import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
 /-!
@@ -19,6 +20,11 @@ For a cartesian square of families, the square over residue fields is the pullba
 `AlgebraicGeometry.isPullback_fiberToSpecResidueField_of_isPullback`.
 For an affine scalar extension, the fibre at a prime of the extended base can also be
 read directly as scalar extension of the original scheme to that prime's residue field.
+
+Over an affine open `U` of the base and a prime `p` of `Γ(S, U)`, pulling back the
+restricted family along `Spec κ(p)` gives the scheme-theoretic fibre over `hU.fromSpec p`.
+`Scheme.Hom.isPullback_fiberOverAffineOpen` describes the square with the original family,
+and `Scheme.Hom.fiberOverAffineOpenIso` identifies the two descriptions of the fibre.
 -/
 
 public section
@@ -30,6 +36,70 @@ open CategoryTheory Limits AlgebraicGeometry
 universe u
 
 namespace AlgebraicGeometry.Scheme.Hom
+
+variable {X S : Scheme.{u}} (f : X ⟶ S) {U : S.Opens} (hU : IsAffineOpen U)
+
+/-- The fibre over a prime of the affine open `U` forms a Cartesian square with `f` and
+the residue-field point of `S` corresponding to that prime. The projections use the
+inclusion of the preimage of `U` into `X` and the residue-field comparison isomorphism. -/
+theorem isPullback_fiberOverAffineOpen (p : PrimeSpectrum Γ(S, U)) :
+    let r := f ∣_ U ≫ hU.isoSpec.hom
+    let a := Spec.map (CommRingCat.ofHom (algebraMap Γ(S, U) p.asIdeal.ResidueField))
+    IsPullback (pullback.fst r a ≫ (f ⁻¹ᵁ U).ι)
+      (pullback.snd r a ≫ (hU.specResidueFieldIso p).inv) f
+      (S.fromSpecResidueField (hU.fromSpec p)) := by
+  intro r a
+  exact ((IsPullback.of_hasPullback r a).paste_horiz
+    (hU.isPullback_morphismRestrict_isoSpec f)).of_iso
+    (Iso.refl _) (Iso.refl _) (hU.specResidueFieldIso p).symm (Iso.refl _)
+    (by simp) (by simp) (by simp) (hU.specResidueFieldIso_inv_comp_fromSpecResidueField p).symm
+
+/-- The pullback of the restriction to an affine open along the residue field of a prime
+is the scheme-theoretic fibre over the corresponding point. -/
+def fiberOverAffineOpenIso (p : PrimeSpectrum Γ(S, U)) :
+    pullback (f ∣_ U ≫ hU.isoSpec.hom)
+        (Spec.map (CommRingCat.ofHom (algebraMap Γ(S, U) p.asIdeal.ResidueField))) ≅
+      f.fiber (hU.fromSpec p) :=
+  (f.isPullback_fiberOverAffineOpen hU p).isoIsPullback _ _
+    (IsPullback.of_hasPullback f (S.fromSpecResidueField (hU.fromSpec p)))
+
+/-- The fibre comparison over an affine open commutes with the maps to the original source
+scheme. -/
+@[reassoc (attr := simp)]
+theorem fiberOverAffineOpenIso_hom_fiberι (p : PrimeSpectrum Γ(S, U)) :
+    (f.fiberOverAffineOpenIso hU p).hom ≫ f.fiberι (hU.fromSpec p) =
+      pullback.fst (f ∣_ U ≫ hU.isoSpec.hom)
+        (Spec.map (CommRingCat.ofHom (algebraMap Γ(S, U) p.asIdeal.ResidueField))) ≫
+        (f ⁻¹ᵁ U).ι :=
+  (f.isPullback_fiberOverAffineOpen hU p).isoIsPullback_hom_fst _ _ _
+
+/-- The fibre comparison over an affine open commutes with the projections to the residue-field
+spectra. -/
+@[reassoc (attr := simp)]
+theorem fiberOverAffineOpenIso_hom_fiberToSpecResidueField (p : PrimeSpectrum Γ(S, U)) :
+    (f.fiberOverAffineOpenIso hU p).hom ≫ f.fiberToSpecResidueField (hU.fromSpec p) =
+      pullback.snd (f ∣_ U ≫ hU.isoSpec.hom)
+        (Spec.map (CommRingCat.ofHom (algebraMap Γ(S, U) p.asIdeal.ResidueField))) ≫
+        (hU.specResidueFieldIso p).inv :=
+  (f.isPullback_fiberOverAffineOpen hU p).isoIsPullback_hom_snd _ _ _
+
+/-- The inverse fibre comparison preserves the map to the original source scheme. -/
+@[reassoc (attr := simp)]
+theorem fiberOverAffineOpenIso_inv_fst_ι (p : PrimeSpectrum Γ(S, U)) :
+    (f.fiberOverAffineOpenIso hU p).inv ≫
+      pullback.fst (f ∣_ U ≫ hU.isoSpec.hom)
+        (Spec.map (CommRingCat.ofHom (algebraMap Γ(S, U) p.asIdeal.ResidueField))) ≫
+        (f ⁻¹ᵁ U).ι = f.fiberι (hU.fromSpec p) :=
+  (f.isPullback_fiberOverAffineOpen hU p).isoIsPullback_inv_fst _ _ _
+
+/-- The inverse fibre comparison preserves the map to the residue-field spectrum. -/
+@[reassoc (attr := simp)]
+theorem fiberOverAffineOpenIso_inv_snd_specResidueFieldIso_inv (p : PrimeSpectrum Γ(S, U)) :
+    (f.fiberOverAffineOpenIso hU p).inv ≫
+      pullback.snd (f ∣_ U ≫ hU.isoSpec.hom)
+        (Spec.map (CommRingCat.ofHom (algebraMap Γ(S, U) p.asIdeal.ResidueField))) ≫
+        (hU.specResidueFieldIso p).inv = f.fiberToSpecResidueField (hU.fromSpec p) :=
+  (f.isPullback_fiberOverAffineOpen hU p).isoIsPullback_inv_snd _ _ _
 
 /-- Every scheme-theoretic fibre of a quasi-separated morphism is quasi-separated. -/
 instance quasiSeparatedSpace_fiber {X S : Scheme.{u}} (f : X ⟶ S)
