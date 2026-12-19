@@ -6,6 +6,8 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.OpenImmersion
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
+import Mathlib.AlgebraicGeometry.Pullbacks
 
 /-!
 # Open immersions: ranges, stalks, and sections
@@ -43,6 +45,18 @@ opens of `Y` over which `g : X ⟶ Y` restricts to an open immersion
 public section
 
 open CategoryTheory Limits
+
+namespace AlgebraicGeometry
+
+/-- Changing the second factor of a fibre product by an open immersion gives an
+open immersion of the fibre products. -/
+instance isOpenImmersion_pullback_mapSnd {X Y S T : Scheme} (π : T ⟶ S) (f : Y ⟶ S)
+    (g : X ⟶ S) (i : X ⟶ Y) (hi : i ≫ f = g) [IsOpenImmersion i] :
+    IsOpenImmersion (pullback.mapSnd π f g i hi) := by
+  rw [pullback.mapSnd_def]
+  infer_instance
+
+end AlgebraicGeometry
 
 namespace AlgebraicGeometry.Scheme
 

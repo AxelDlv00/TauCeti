@@ -7,12 +7,14 @@ module
 
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.FreeYoneda
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Terminal
+public import TauCeti.AlgebraicGeometry.Scheme.RegularUnits
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HasExt
 public import Mathlib.Topology.Sheaves.Abelian
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Sheaf
 public import Mathlib.Algebra.Category.Grp.AB
 import TauCeti.AlgebraicGeometry.Modules.Sections
+import Mathlib.Algebra.Category.Grp.Biproducts
 import Mathlib.Algebra.Category.Grp.Zero
 
 /-!
@@ -25,6 +27,8 @@ abelian sheaf of an `𝒪_X`-module and packages the result in the scheme-module
 For a scheme `X` and `M : X.Modules`, the main declarations are:
 
 * `Scheme.Modules.Cohomology M i`, the group `Hⁱ(X, M)`;
+* `Scheme.unitModuleCohomologyAddEquiv`, the comparison of cohomology of the unit module with
+  cohomology of the additive structure sheaf;
 * `Scheme.Modules.cohomologyFunctor X i`, functoriality in the coefficient sheaf;
 * `Scheme.Modules.cohomologyZeroEquiv`, the canonical equivalence
   `H⁰(X, M) ≃+ Γ(M, ⊤)` with global sections;
@@ -320,3 +324,70 @@ end
 end AlgebraicGeometry
 
 end TauCeti
+
+namespace AlgebraicGeometry.Scheme
+
+noncomputable section
+
+/-- Forgetting the module structure on the unit module gives the additive structure sheaf. -/
+def unitModuleToAdditiveStructureSheafIso (X : Scheme.{u}) :
+    (SheafOfModules.toSheaf X.ringCatSheaf).obj (SheafOfModules.unit _) ≅
+      X.additiveStructureSheaf :=
+  -- Both sides take the additive group of the section ring, with the original restrictions.
+  Iso.refl _
+
+/-- Forgetting the unit-module structure acts as the identity on sections. -/
+@[simp]
+theorem unitModuleToAdditiveStructureSheafIso_hom_app (X : Scheme.{u})
+    (U : X.Opensᵒᵖ) (x : Γ(X, U.unop)) :
+    -- Use the pointwise forgetful functors so the rule matches simp's normal form.
+    (show ((SheafOfModules.toSheaf X.ringCatSheaf).obj
+        (SheafOfModules.unit X.ringCatSheaf)).obj.obj U →+
+      (forget₂ RingCat AddCommGrpCat).obj
+        ((forget₂ CommRingCat RingCat).obj (X.sheaf.obj.obj U)) from
+      ((unitModuleToAdditiveStructureSheafIso X).hom.hom.app U).hom) x = x := by
+  simp only [sheafCompose_obj_obj, Functor.comp_obj]
+  apply ConcreteCategory.id_apply
+
+/-- The inverse unit-module comparison acts as the identity on sections. -/
+@[simp]
+theorem unitModuleToAdditiveStructureSheafIso_inv_app (X : Scheme.{u})
+    (U : X.Opensᵒᵖ) (x : Γ(X, U.unop)) :
+    -- Use the pointwise forgetful functors so the rule matches simp's normal form.
+    (show (forget₂ RingCat AddCommGrpCat).obj
+        ((forget₂ CommRingCat RingCat).obj (X.sheaf.obj.obj U)) →+
+      ((SheafOfModules.toSheaf X.ringCatSheaf).obj
+        (SheafOfModules.unit X.ringCatSheaf)).obj.obj U from
+      ((unitModuleToAdditiveStructureSheafIso X).inv.hom.app U).hom) x = x := by
+  simp only [sheafCompose_obj_obj, Functor.comp_obj]
+  apply ConcreteCategory.id_apply
+
+/-- Cohomology of the unit module agrees with cohomology of the additive structure sheaf. -/
+def unitModuleCohomologyAddEquiv (X : Scheme.{u}) (n : ℕ) :
+    TauCeti.AlgebraicGeometry.Scheme.Modules.Cohomology (SheafOfModules.unit X.ringCatSheaf) n ≃+
+      (X.additiveStructureSheaf).H n := by
+  let F := Sheaf.functorH.{u} (Opens.grothendieckTopology X) n
+  let e := unitModuleToAdditiveStructureSheafIso X
+  let eH := F.mapIso e
+  exact eH.addCommGroupIsoToAddEquiv
+
+/-- The unit-module comparison applies the cohomology map of the underlying sheaf isomorphism. -/
+@[simp]
+theorem unitModuleCohomologyAddEquiv_apply (X : Scheme.{u}) (n : ℕ)
+    (x : TauCeti.AlgebraicGeometry.Scheme.Modules.Cohomology
+      (SheafOfModules.unit X.ringCatSheaf) n) :
+    unitModuleCohomologyAddEquiv X n x =
+      Sheaf.H.map (unitModuleToAdditiveStructureSheafIso X).hom n x :=
+  Iso.addCommGroupIsoToAddEquiv_apply _ _
+
+/-- The inverse comparison applies the cohomology map of the inverse sheaf isomorphism. -/
+@[simp]
+theorem unitModuleCohomologyAddEquiv_symm_apply (X : Scheme.{u}) (n : ℕ)
+    (x : (X.additiveStructureSheaf).H n) :
+    (unitModuleCohomologyAddEquiv X n).symm x =
+      Sheaf.H.map (unitModuleToAdditiveStructureSheafIso X).inv n x :=
+  Iso.addCommGroupIsoToAddEquiv_symm_apply _ _
+
+end
+
+end AlgebraicGeometry.Scheme

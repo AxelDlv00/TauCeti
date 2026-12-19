@@ -183,6 +183,25 @@ end appLE
 
 end AlgebraicGeometry.Scheme.Hom
 
+namespace AlgebraicGeometry.IsAffineOpen
+
+variable {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))] {U : X.Opens}
+
+/-- The canonical affine chart, regarded as a morphism of schemes over the affine base. -/
+noncomputable def fromSpecOver (hU : IsAffineOpen U) :
+    letI := (X ↘ Spec (.of R)).sectionsAlgebra U
+    Over.mk (Spec.algebraMap R Γ(X, U)) ⟶ Over.mk (X ↘ Spec (.of R)) :=
+  Over.homMk hU.fromSpec ((X ↘ Spec (.of R)).fromSpec_toSpec hU)
+
+/-- The underlying scheme morphism of the chart over the base is its open immersion. -/
+@[simp]
+theorem fromSpecOver_left (hU : IsAffineOpen U) :
+    (hU.fromSpecOver (R := R)).left = hU.fromSpec := by
+  unfold fromSpecOver
+  exact Over.homMk_left _ _
+
+end AlgebraicGeometry.IsAffineOpen
+
 namespace AlgebraicGeometry.Spec
 
 /-- The scheme morphism underlying `Spec.homEquivAlgHom.symm φ` is `Spec.map φ`. -/
