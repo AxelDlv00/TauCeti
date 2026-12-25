@@ -75,6 +75,13 @@ variable {f : M → ℝ} {c : ℝ} (hsol : SatisfiesGradientRicciSolitonEquation
 
 include hsol
 
+/-- The soliton equation expresses the covariant derivative of the gradient as the
+soliton constant times the metric minus the Ricci tensor. -/
+theorem inner_covariantDerivative_mgradient (x : M) (u v : TangentSpace I x) :
+    inner ℝ (∇ (mgradient I f) x u) v = c * inner ℝ u v - ∇.ricciTensor x u v := by
+  rw [← I.hessian_eq_inner_leviCivitaConnection_mgradient]
+  linarith only [(satisfiesGradientRicciSolitonEquation_iff.mp hsol) x u v]
+
 /-- Tracing the soliton equation gives `R + Δf = n c`. -/
 theorem scalarCurvature_add_laplaceBeltrami (x : M) :
     ∇.scalarCurvature x + laplaceBeltrami I f x = (Module.finrank ℝ E : ℝ) * c := by
