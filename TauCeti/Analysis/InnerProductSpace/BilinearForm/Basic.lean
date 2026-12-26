@@ -74,6 +74,22 @@ open LinearMap (BilinForm)
 
 open scoped InnerProductSpace TensorProduct
 
+/-- A continuous real bilinear form at operator norm distance at most `ε` from the inner
+product dominates `1 - ε` times the squared norm on the diagonal. -/
+theorem ContinuousLinearMap.one_sub_mul_norm_sq_le_of_norm_sub_innerSL_le
+    {V : Type*} [SeminormedAddCommGroup V] [InnerProductSpace ℝ V]
+    (B : V →L[ℝ] V →L[ℝ] ℝ) {ε : ℝ}
+    (hB : let J : V →L[ℝ] V →L[ℝ] ℝ := innerSL ℝ; ‖B - J‖ ≤ ε) (v : V) :
+    (1 - ε) * ‖v‖ ^ 2 ≤ B v v := by
+  let J : V →L[ℝ] V →L[ℝ] ℝ := innerSL ℝ
+  have h := (B - J).le_opNorm₂ v v
+  rw [sub_apply, sub_apply] at h
+  have hJ : J v v = ‖v‖ ^ 2 := real_inner_self_eq_norm_sq v
+  rw [hJ, Real.norm_eq_abs] at h
+  have h' := h.trans (mul_le_mul_of_nonneg_right
+    (mul_le_mul_of_nonneg_right hB (norm_nonneg v)) (norm_nonneg v))
+  nlinarith [(abs_le.mp h').1]
+
 namespace TauCeti
 
 namespace BilinForm

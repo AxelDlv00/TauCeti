@@ -55,6 +55,16 @@ public section
 open Filter Topology
 open scoped NNReal
 
+/-- A Lipschitz map changes by at most `K * r` from its value at the center of a closed ball. -/
+theorem LipschitzOnWith.norm_sub_le_mul_of_mem_closedBall {E F : Type*} [PseudoMetricSpace E]
+    [SeminormedAddCommGroup F] {f : E → F} {K : ℝ≥0} {a x : E} {r : ℝ}
+    (hf : LipschitzOnWith K f (Metric.closedBall a r)) (hx : x ∈ Metric.closedBall a r) :
+    ‖f x - f a‖ ≤ (K : ℝ) * r := by
+  rw [← dist_eq_norm]
+  have hr := dist_nonneg.trans (Metric.mem_closedBall.mp hx)
+  exact (hf.dist_le_mul _ hx _ (Metric.mem_closedBall_self hr)).trans
+    (mul_le_mul_of_nonneg_left (Metric.mem_closedBall.mp hx) K.coe_nonneg)
+
 namespace TauCeti
 
 /-- **Limits of translates of uniformly Lipschitz maps.** Let `u i` be `K`-Lipschitz maps on a

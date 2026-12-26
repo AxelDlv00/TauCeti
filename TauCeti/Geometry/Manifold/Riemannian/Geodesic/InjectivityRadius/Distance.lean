@@ -28,6 +28,8 @@ radial distance identities, and existence and uniqueness of minimizing geodesics
   `TauCeti.Manifold.dist_riemannianExp_eq_norm_of_enorm_lt_injectivityRadiusAt`,
   `TauCeti.Manifold.image_riemannianExp_eball_injectivityRadiusAt`: radial distances and
   `exp_p '' Metric.eball 0 (inj(p)) = Metric.eball p (inj(p))`.
+* `TauCeti.Manifold.bijOn_riemannianExp_closedBall_of_lt_injectivityRadiusAt`: an isometric
+  frame identifies closed coordinate balls below `inj(p)` with the corresponding intrinsic balls.
 * `TauCeti.Manifold.existsUnique_riemannianExp_eq_of_edist_lt_injectivityRadiusAt`,
   `TauCeti.Manifold.exists_isGeodesicCurveOn_Icc_and_unique_of_edist_lt_injectivityRadiusAt`,
   `TauCeti.Manifold.exists_isGeodesicCurveOn_Icc_and_unique_of_edist_lt_injectivityRadius`,
@@ -304,6 +306,35 @@ theorem existsUnique_riemannianExp_eq_of_riemannianEDist_lt_injectivityRadiusAt 
   intro _ h_edist
   let : EMetricSpace M := EMetricSpace.ofRiemannianMetric I M
   exact existsUnique_riemannianExp_eq_of_edist_lt_injectivityRadiusAt ((h_edist p q).symm ▸ hq)
+
+omit [T3Space M] in
+/-- In an isometric frame, the exponential maps a closed ball strictly below the injectivity
+radius bijectively onto the intrinsic closed ball of the same radius. -/
+theorem _root_.LinearIsometryEquiv.bijOn_riemannianExp_closedBall_of_lt_injectivityRadiusAt
+    [T2Space M] {p : M}
+    {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
+    (e : W ≃ₗᵢ[ℝ] TangentSpace I p) {r : ℝ} (hr : 0 ≤ r)
+    (hinj : ENNReal.ofReal r < injectivityRadiusAt I M p) :
+    BijOn (fun x ↦ riemannianExp I M p (e x)) (Metric.closedBall 0 r)
+      {q | riemannianEDist I p q ≤ ENNReal.ofReal r} := by
+  let : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
+  have hnorm (x : W) (hx : x ∈ Metric.closedBall 0 r) : ‖e x‖ₑ ≤ ENNReal.ofReal r := by
+    rw [← ofReal_norm, e.norm_map]
+    exact ENNReal.ofReal_le_ofReal (mem_closedBall_zero_iff.mp hx)
+  refine ⟨fun x hx ↦ ?_, fun x hx y hy hxy ↦ ?_, fun q hq ↦ ?_⟩
+  · rw [mem_ofPred_eq, riemannianEDist_riemannianExp_eq_enorm_of_enorm_lt_injectivityRadiusAt
+      ((hnorm x hx).trans_lt hinj)]
+    exact hnorm x hx
+  · apply e.injective
+    apply injOn_riemannianExp_eball_injectivityRadiusAt p _ _ hxy
+    · exact mem_eball_zero_iff.mpr ((hnorm x hx).trans_lt hinj)
+    · exact mem_eball_zero_iff.mpr ((hnorm y hy).trans_lt hinj)
+  · obtain ⟨v, ⟨hv, heq⟩, _⟩ :=
+      existsUnique_riemannianExp_eq_of_riemannianEDist_lt_injectivityRadiusAt (hq.trans_lt hinj)
+    refine ⟨e.symm v, mem_closedBall_zero_iff.mpr ?_, by simp only [e.apply_symm_apply, heq]⟩
+    rw [e.symm.norm_map, ← ENNReal.ofReal_le_ofReal_iff hr, ofReal_norm,
+      ← riemannianEDist_riemannianExp_eq_enorm_of_enorm_lt_injectivityRadiusAt hv, heq]
+    exact hq
 
 /-- **Unique minimizing geodesic below `inj(p)` (`riemannianEDist` form).** Applicable even when `M`
 carries a non-intrinsic ambient metric (such as the chordal metric on an embedded sphere). -/
