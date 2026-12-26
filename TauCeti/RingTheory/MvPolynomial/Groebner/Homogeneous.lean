@@ -41,6 +41,8 @@ the weight.
   homogeneous if and only if it has a Gröbner basis of weighted homogeneous polynomials, and
   `MonomialOrder.exists_finset_isGroebnerBasis_isWeightedHomogeneous` provides a finite one over a
   Noetherian ring in finitely many variables.
+* `MonomialOrder.eq_span_isWeightedHomogeneous_of_span_leadingTerm`: a weight bound
+  on the monomial generators of the ideal of leading terms gives a bound for the original ideal.
 * `MonomialOrder.IsReducedGroebnerBasis.isWeightedHomogeneous`: the members of the reduced monic
   Gröbner basis of a homogeneous ideal are weighted homogeneous.
 * `MonomialOrder.IsGroebnerBasis.normalForm_weightedHomogeneousComponent`: the normal form
@@ -347,6 +349,36 @@ theorem finrank_map_weightedHomogeneousSubmodule_span_leadingTerm
         ((weightedHomogeneousSubmodule k w n).map (Ideal.Quotient.mkₐ k I).toLinearMap) :=
   ((isGroebnerBasis_self I).mapWeightedHomogeneousSubmoduleEquivSpanLeadingTerm
     (fun _ _ hg ↦ m.isUnit_leadingCoeff.2 hg) hI n).finrank_eq.symm
+
+/-- A weight bound on the monomial generators of the ideal of leading terms also bounds
+the weights needed to generate a weighted homogeneous ideal. -/
+theorem eq_span_isWeightedHomogeneous_of_span_leadingTerm
+    (m : MonomialOrder σ) [PartialOrder M] [CanonicallyOrderedAdd M] {N : M}
+    (hI : I.IsHomogeneous (weightedHomogeneousSubmodule k w))
+    (h : let J := Ideal.span (m.leadingTerm '' (I : Set (MvPolynomial σ k)))
+      J = Ideal.span ((fun u ↦ monomial u (1 : k)) '' {u | monomial u 1 ∈ J ∧ weight w u ≤ N})) :
+    I = Ideal.span {p | p ∈ I ∧ ∃ n ≤ N, p.IsWeightedHomogeneous w n} := by
+  classical
+  let J := Ideal.span (m.leadingTerm '' (I : Set (MvPolynomial σ k)))
+  let S := {p | p ∈ I ∧ ∃ n ≤ N, (p : MvPolynomial σ k).IsWeightedHomogeneous w n}
+  obtain ⟨G, hG, hg⟩ := m.exists_isGroebnerBasis_isWeightedHomogeneous hI
+  refine ((m.isGroebnerBasis_iff_forall_exists_degree_le_degree (G := S)
+    (fun g _ hg0 ↦ isUnit_iff_ne_zero.2 (m.leadingCoeff_ne_zero_iff.2 hg0))).2 ?_).ideal_eq_span
+  refine ⟨fun p hp ↦ hp.1, fun p hp hp0 ↦ ?_⟩
+  have hpJ : m.leadingTerm p ∈ J := Ideal.subset_span ⟨p, hp, rfl⟩
+  have hps : m.degree p ∈ (m.leadingTerm p).support := by
+    simpa only [m.degree_leadingTerm] using
+      m.degree_mem_support ((m.leadingTerm_eq_zero_iff p).not.2 hp0)
+  obtain ⟨u, hu, hup⟩ := mem_ideal_span_monomial_image.1 ((show J = _ from h) ▸ hpJ) _ hps
+  have huG : monomial u (1 : k) ∈ Ideal.span (m.leadingTerm '' G) :=
+    hG.span_leadingTerm_image ▸ hu.1
+  obtain ⟨g, hgG, hg0, hgu⟩ := m.exists_degree_le_of_mem_span_leadingTerm huG
+    (c := u) (by simp [support_monomial])
+  obtain ⟨d, hd⟩ := exists_add_of_le hgu
+  have hw : weight w (m.degree g) ≤ weight w u := by
+    rw [hd, map_add]
+    exact le_self_add
+  exact ⟨g, ⟨hG.subset hgG, weight w (m.degree g), hw.trans hu.2, hg g hgG⟩, hg0, hgu.trans hup⟩
 
 end Field
 

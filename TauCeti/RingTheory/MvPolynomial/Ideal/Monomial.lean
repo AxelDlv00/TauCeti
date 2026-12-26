@@ -11,7 +11,10 @@ public import TauCeti.RingTheory.MvPolynomial.Groebner.NormalForm
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.HilbertFunction
 import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
 import TauCeti.Data.Finsupp.Diagram
+import TauCeti.Data.Finsupp.WellQuasiOrder
 import TauCeti.Data.Finsupp.Multiset
+import TauCeti.RingTheory.MvPolynomial.Groebner.Map
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.CoefficientMap
 import TauCeti.RingTheory.MvPolynomial.RestrictSupport
 import TauCeti.RingTheory.MvPolynomial.Groebner.Homogeneous
 
@@ -47,6 +50,11 @@ The exponents of degree `d + 1` in an ideal contain the upper shadow of those of
 * `Ideal.IsMonomial.mem_iff`, `Ideal.IsMonomial.le_iff`, `Ideal.IsMonomial.ext`,
   `Ideal.IsMonomial.eq_span`: a monomial ideal is determined by its monomials.
 * `Ideal.isMonomial_span_monomial`: an ideal spanned by monomials is monomial.
+* `Ideal.isLowerSet_notMem_monomial`: the monomials outside any ideal form a lower set.
+* `Ideal.IsMonomial.exists_eq_span_degree_le`: in finitely many variables, monomials of bounded
+  degree suffice to generate a monomial ideal.
+* `Ideal.exists_lt_ge_of_isMonomial`: a sequence of monomial ideals in finitely many variables
+  has a pair ordered by reverse inclusion.
 * `Ideal.IsMonomial.isHomogeneous`: monomial ideals are homogeneous.
 * `Ideal.IsMonomial.mem_standardMonomials_iff`: the standard monomials of a monomial ideal are
   the monomials outside it.
@@ -88,6 +96,18 @@ theorem MonomialOrder.hilbertFunction_eq_ncard_standardMonomials {σ k : Type*} 
       (Ideal.isHomogeneous_weightedHomogeneousSubmodule_one_iff.mpr hI),
     Nat.card_coe_set_eq, Pi.one_def, ← Finsupp.degree_eq_weight_one]
 
+/-- Extending coefficients to another field preserves the Hilbert function of a homogeneous
+ideal, since it preserves its standard monomials. -/
+theorem Ideal.hilbertFunction_map_map_algebraMap {σ k K : Type*} [Field k] [Field K] [Algebra k K]
+    (I : Ideal (MvPolynomial σ k)) (hI : I.IsHomogeneous (homogeneousSubmodule σ k)) (s : ℕ) :
+    (I.map (MvPolynomial.map (algebraMap k K))).hilbertFunction s = I.hilbertFunction s := by
+  classical
+  let := (exists_wellFoundedGT σ).choose
+  have := (exists_wellFoundedGT σ).choose_spec
+  let m : MonomialOrder σ := .lex
+  rw [m.hilbertFunction_eq_ncard_standardMonomials (I.isHomogeneous_map_map_algebraMap hI),
+    m.hilbertFunction_eq_ncard_standardMonomials hI, m.standardMonomials_map (algebraMap k K) I]
+
 namespace Ideal
 
 section CommSemiring
@@ -96,7 +116,7 @@ variable {σ R : Type*} [CommSemiring R] {I J : Ideal (MvPolynomial σ R)}
 
 /-- An ideal of `R[X_i : i ∈ σ]` is *monomial* if it contains the monomial `X ^ s` for every
 exponent `s` in the support of each of its elements. Equivalently, it is spanned by monomials
-(`Ideal.IsMonomial.eq_span`, `Ideal.isMonomial_span_monomial`). -/
+(see `Ideal.isMonomial_span_monomial`). -/
 def IsMonomial (I : Ideal (MvPolynomial σ R)) : Prop :=
   ∀ p ∈ I, ∀ s ∈ p.support, monomial s 1 ∈ I
 
@@ -111,14 +131,14 @@ theorem IsMonomial.monomial_mem (hI : I.IsMonomial) {p : MvPolynomial σ R} (hp 
 /-- A polynomial lies in a monomial ideal exactly when each of its monomials does. -/
 theorem IsMonomial.mem_iff (hI : I.IsMonomial) {p : MvPolynomial σ R} :
     p ∈ I ↔ ∀ s ∈ p.support, monomial s 1 ∈ I := by
-  refine ⟨fun hp _ hs ↦ hI p hp _ hs, fun h ↦ ?_⟩
+  refine ⟨fun hp _ hs ↦ hI.monomial_mem hp hs, fun h ↦ ?_⟩
   exact mem_submodule_of_support (N := I.restrictScalars R) h
 
 /-- A monomial ideal lies in another ideal exactly when its monomials do. -/
 theorem IsMonomial.le_iff (hI : I.IsMonomial) :
     I ≤ J ↔ ∀ s, monomial s (1 : R) ∈ I → monomial s 1 ∈ J := by
   refine ⟨fun h _ hs ↦ h hs, fun h p hp ↦ ?_⟩
-  exact mem_submodule_of_support (N := J.restrictScalars R) fun s hs ↦ h s (hI p hp s hs)
+  exact mem_submodule_of_support (N := J.restrictScalars R) fun s hs ↦ h s (hI.monomial_mem hp hs)
 
 /-- Two monomial ideals containing the same monomials are equal. -/
 theorem IsMonomial.ext (hI : I.IsMonomial) (hJ : J.IsMonomial)
@@ -148,7 +168,7 @@ theorem isMonomial_bot : (⊥ : Ideal (MvPolynomial σ R)).IsMonomial := by
 
 @[simp]
 theorem isMonomial_top : (⊤ : Ideal (MvPolynomial σ R)).IsMonomial :=
-  fun _ _ _ _ ↦ Submodule.mem_top
+  isMonomial_iff.mpr fun _ _ _ _ ↦ Submodule.mem_top
 
 /-- A monomial ideal is homogeneous for the grading by every weight. -/
 theorem IsMonomial.isHomogeneous_weightedHomogeneousSubmodule {M : Type*} [AddCommMonoid M]
@@ -177,6 +197,39 @@ theorem IsMonomial.mem_standardMonomials_iff [Nontrivial R] (m : MonomialOrder �
     simp [m.degree_monomial]
   · rw [← tsub_add_cancel_of_le hpc, ← mul_one (1 : R), ← monomial_mul_monomial]
     exact I.mul_mem_left _ (hI p hp _ (m.degree_mem_support hp0))
+
+/-- The exponents of the monomials outside an ideal form a lower set for divisibility. -/
+theorem isLowerSet_notMem_monomial (I : Ideal (MvPolynomial σ R)) :
+    IsLowerSet {u : σ →₀ ℕ | monomial u (1 : R) ∉ I} := by
+  intro u v hvu hu hv
+  apply hu
+  have hmul := I.mul_mem_left (monomial (u - v) 1) hv
+  rwa [monomial_mul_monomial, one_mul, tsub_add_cancel_of_le hvu] at hmul
+
+/-- An infinite sequence of monomial ideals in finitely many variables contains a pair ordered
+by reverse inclusion. -/
+theorem exists_lt_ge_of_isMonomial [Finite σ] (J : ℕ → Ideal (MvPolynomial σ R))
+    (hJ : ∀ n, (J n).IsMonomial) : ∃ m n : ℕ, m < n ∧ J n ≤ J m := by
+  let s (n : ℕ) : LowerSet (σ →₀ ℕ) := ⟨_, isLowerSet_notMem_monomial (J n)⟩
+  obtain ⟨m, n, hmn, hsub⟩ := wellQuasiOrdered_le s
+  exact ⟨m, n, hmn, (hJ n).le_iff.2 fun u hu ↦ by
+    by_contra hnot
+    exact hsub hnot hu⟩
+
+/-- In finitely many variables, a monomial ideal is generated by its monomials of bounded
+total degree. -/
+theorem IsMonomial.exists_eq_span_degree_le [Finite σ] (hI : I.IsMonomial) :
+    ∃ N : ℕ, I = span ((fun u ↦ monomial u (1 : R)) ''
+      {u | monomial u 1 ∈ I ∧ u.degree ≤ N}) := by
+  classical
+  let D := {u : σ →₀ ℕ | monomial u (1 : R) ∈ I}
+  let N := D.diagramVertices.sup Finsupp.degree
+  refine ⟨N, le_antisymm (fun p hp ↦ mem_ideal_span_monomial_image.2 fun u hu ↦ ?_)
+    (span_le.2 ?_)⟩
+  · obtain ⟨v, hv, hvu⟩ := Set.exists_mem_diagramVertices_le (D := D) (hI.monomial_mem hp hu)
+    exact ⟨v, ⟨D.diagramVertices_subset hv, Finset.le_sup (f := Finsupp.degree) hv⟩, hvu⟩
+  · rintro _ ⟨u, hu, rfl⟩
+    exact hu.1
 
 variable [Fintype σ]
 
