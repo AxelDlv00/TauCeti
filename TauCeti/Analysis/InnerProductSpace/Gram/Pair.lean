@@ -28,6 +28,8 @@ determinant `‖u‖² ‖v‖² - ⟪u, v⟫²` of a pair is also differentiate
 A bilinear form `B = c ⟪·, ·⟫` has `(B(u, u) B(v, v) - B(u, v)²) / det Gram(u, v) = c²` on
 linearly independent pairs
 (`TauCeti.apply_self_mul_apply_self_sub_sq_div_det_gram_of_eq_mul_inner`).
+The two-vector Gram determinant formula for a varying symmetric bilinear form is also
+continuous when the form and the two vectors vary continuously.
 
 Over any `RCLike` scalar field `𝕜`, `(Matrix.gram 𝕜 ![u, v]).det` is the real number
 `‖u‖² ‖v‖² - ‖⟪u, v⟫_𝕜‖²` coerced into `𝕜` (`TauCeti.rclike_det_gram_fin_two`); its real
@@ -38,6 +40,16 @@ part vanishes iff Cauchy–Schwarz is saturated (`TauCeti.re_det_gram_fin_two_eq
 public section
 
 open scoped InnerProductSpace Matrix
+
+/-- The two-vector Gram determinant formula for a symmetric bilinear form is continuous
+when the form and both vectors vary continuously. -/
+theorem Continuous.bilinear_apply_self_mul_sub_sq
+    {𝕜 X E : Type*} [NontriviallyNormedField 𝕜] [TopologicalSpace X]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {B : X → E →L[𝕜] E →L[𝕜] 𝕜}
+    (hB : Continuous B) {u v : X → E} (hu : Continuous u) (hv : Continuous v) :
+    Continuous (fun x ↦ B x (u x) (u x) * B x (v x) (v x) - B x (u x) (v x) ^ 2) :=
+  (((hB.clm_apply hu).clm_apply hu).mul ((hB.clm_apply hv).clm_apply hv)).sub
+    (((hB.clm_apply hu).clm_apply hv).pow 2)
 
 namespace LinearIsometry
 
