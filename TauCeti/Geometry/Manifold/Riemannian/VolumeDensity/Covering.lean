@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Function.Lp.QuotientCovering
 public import TauCeti.RepresentationTheory.Continuous.LpKoopman
 public import TauCeti.Topology.Covering.Quotient
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Distance
+public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Covering
 
 /-!
 # Riemannian volume under finite quotient coverings
@@ -385,6 +386,43 @@ theorem compLp_normalizedPullbackLp {𝕜' : Type*} [NormedField 𝕜'] [NormedA
 end Lp
 
 end IsQuotientCoveringMap
+
+section PullbackVolume
+
+open scoped ContDiff
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H K : Type*} [TopologicalSpace H] [TopologicalSpace K]
+  {I : ModelWithCorners ℝ E H} {J : ModelWithCorners ℝ E K}
+  {M N : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [LindelofSpace M]
+  [TopologicalSpace N] [ChartedSpace K N] [IsManifold J ∞ N] [LindelofSpace N]
+  {G : Type*} [Group G] [Finite G] [MulAction G M] {q : M → N}
+
+/-- The pullback metric on a finite quotient covering has total volume equal to the degree times
+the total volume of the base metric. The volumes are taken on the metric copies. -/
+theorem IsQuotientCoveringMap.riemannianVolume_univ_withMetric_pullback
+    (hq : IsQuotientCoveringMap q G) (hf : IsLocalDiffeomorph I J ((∞ : ℕ∞ω) + 1) q)
+    (g : ContMDiffRiemannianMetric J ∞ E (fun y : N ↦ TangentSpace J y)) :
+    let g' := g.pullback q hf.contMDiff (fun x ↦ (hf.isInvertible_mfderiv (by simp) x).injective)
+    riemannianVolume I (WithMetric g') univ =
+      Nat.card G * riemannianVolume J (WithMetric g) univ := by
+  let g' := g.pullback q hf.contMDiff (fun x ↦ (hf.isInvertible_mfderiv (by simp) x).injective)
+  let q' : WithMetric g' → WithMetric g := fun x ↦ WithMetric.toWithMetric g (q x.ofWithMetric)
+  let _ := (WithMetric.homeomorph g').toEquiv.mulAction G
+  have hq' : IsQuotientCoveringMap q' G := hq.withMetric
+  have hinner (x : WithMetric g') (v w : TangentSpace I x) :
+      ⟪mfderiv I J q' x v, mfderiv I J q' x w⟫_ℝ = ⟪v, w⟫_ℝ := by
+    have hp (u : TangentSpace I x) : mfderiv I J q' x u = mfderiv I J q x.ofWithMetric u :=
+      WithMetric.mfderiv_toWithMetric_comp_ofWithMetric_apply g (u := q) x u
+    rw [WithMetric.inner_def, WithMetric.inner_def,
+      WithMetric.mfderiv_ofWithMetric_apply (I := J) (q' x),
+      WithMetric.mfderiv_ofWithMetric_apply (I := J) (q' x),
+      WithMetric.mfderiv_ofWithMetric_apply (I := I) x,
+      WithMetric.mfderiv_ofWithMetric_apply (I := I) x, hp v, hp w]
+    exact (ContMDiffRiemannianMetric.pullback_inner g q hf.contMDiff _ x.ofWithMetric v w).symm
+  simpa only [preimage_univ] using hq'.riemannianVolume_preimage hinner rfl MeasurableSet.univ
+
+end PullbackVolume
 
 namespace IsQuotientCoveringMap
 
