@@ -61,16 +61,6 @@ private theorem inner_eq_of_eqOn_expPullback (p : M) {U : Opens (TangentSpace I 
   rw [hG hx]
   exact riemannianExpPullbackMetric_apply (I := I) p x (v : TangentSpace I p) (w : TangentSpace I p)
 
-omit [T2Space M] [I.Boundaryless] in
-private theorem subset_expDomain_of_eqOn_expPullback (p : M) {U : Opens (TangentSpace I p)}
-    {G : ContMDiffRiemannianMetric 𝓘(ℝ, TangentSpace I p) ∞ (TangentSpace I p)
-      (fun v : TangentSpace I p ↦ TangentSpace 𝓘(ℝ, TangentSpace I p) v)}
-    (hG : EqOn G.inner (riemannianExpPullbackMetric I M p) U) :
-    (U : Set (TangentSpace I p)) ⊆ expDomain I M p := by
-  intro x hx
-  apply mem_expDomain_of_injective_mfderiv_riemannianExp
-  exact (isInvertible_mfderiv_riemannianExp_of_posDef p x fun v hv ↦ hG hx ▸ G.pos x v hv).injective
-
 /-- On an open set, a metric agreeing with the exponential pullback makes the restricted
 exponential a local Riemannian isometry. Positive definiteness ensures the open set lies in
 the exponential domain and the differential is invertible there. -/
@@ -192,8 +182,7 @@ theorem exists_riemannianExpPullbackMetric_extension (p : M)
         (CovariantDerivative.leviCivitaConnection I M).riemannCurvatureNorm
           (riemannianExp I M p x) := by
   have hinv (x) (hx : x ∈ Metric.ball 0 R) :=
-    isInvertible_mfderiv_riemannianExp_of_posDef p x fun v hv ↦
-      (mul_pos ha (pow_pos (norm_pos_iff.mpr hv) 2)).trans_le (hbound x hx v).1
+    isInvertible_mfderiv_riemannianExp_of_mul_norm_sq_le p x ha fun v ↦ (hbound x hx v).1
   have hdom := ball_subset_expDomain_of_injective_mfderiv_riemannianExp fun x hx ↦
     (hinv x hx).injective
   obtain ⟨f, hsmooth, hf01, hplateau, -, hf⟩ :=
