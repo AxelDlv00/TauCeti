@@ -33,9 +33,9 @@ The pushforward of the unit sheaf splits into the original unit sheaf and the
 additive structure sheaf. The affine-open splittings extend to the whole Zariski
 site, and the kernel of reduction on the cohomology of the pushed-forward unit
 sheaf is the cohomology of the additive structure sheaf.
-The additive projection `infinitesimalUnitsProjection` is a morphism of sheaves of groups.
-Its defining composite is `infinitesimalUnitsProjection_def`, and its value on sections is
-`infinitesimalUnitsProjection_app`.
+The additive projection `infinitesimalUnitsProjection` and scalar reduction
+`dualNumberUnitsReductionToGrp` are morphisms of sheaves of groups. Their actions on sections
+follow from `CategoryTheory.abelianSheafToGrpSheafPushforwardMap_app`.
 -/
 
 public section
@@ -338,53 +338,13 @@ theorem dualNumberUnitsSheafIso_hom_snd_app_of_mul_eq
   exact h
 
 /-- The additive projection of the split unit sheaf, viewed as a map of sheaves of groups. -/
-def infinitesimalUnitsProjection :
+@[expose] def infinitesimalUnitsProjection :
     ((Opens.map g.base).sheafPushforwardContinuous GrpCat
       (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y)).obj
       ((abelianSheafToGrpSheaf (Opens.grothendieckTopology Y)).obj Y.regularUnitSheaf) ⟶
     (abelianSheafToGrpSheaf (Opens.grothendieckTopology X)).obj X.additiveStructureSheaf :=
-  (abelianSheafToGrpSheafPushforwardIso (Opens.grothendieckTopology X)
-    (Opens.grothendieckTopology Y) (Opens.map g.base)).inv.app Y.regularUnitSheaf ≫
-    (abelianSheafToGrpSheaf (Opens.grothendieckTopology X)).map
-      ((dualNumberUnitsSheafIso H).hom ≫ prod.snd)
-
-/-- The additive projection is the inverse pushforward comparison followed by the
-additive component of the unit splitting mapped to group sheaves. -/
-theorem infinitesimalUnitsProjection_def :
-    infinitesimalUnitsProjection H =
-      (abelianSheafToGrpSheafPushforwardIso (Opens.grothendieckTopology X)
-        (Opens.grothendieckTopology Y) (Opens.map g.base)).inv.app Y.regularUnitSheaf ≫
-      (abelianSheafToGrpSheaf (Opens.grothendieckTopology X)).map
-        ((dualNumberUnitsSheafIso H).hom ≫ prod.snd) :=
-  (rfl)
-
-/-- On sections, the projection is the additive component of the split unit sheaf. -/
-@[simp]
-theorem infinitesimalUnitsProjection_app (U : X.Opens)
-    (a : Y.regularUnitSheaf.obj.obj (op (g ⁻¹ᵁ U))) :
-    -- Normalize the section types of the composed functors for simplification.
-    dsimp% only [sheafCompose_obj_obj, Functor.comp_obj]
-      ((infinitesimalUnitsProjection H).hom.app (op U)).hom
-      (abelianSheafToGrpSheafObjEquiv Y.regularUnitSheaf
-        (op (g ⁻¹ᵁ U)) (.ofAdd a)) =
-      abelianSheafToGrpSheafObjEquiv X.additiveStructureSheaf (op U)
-        (.ofAdd (((dualNumberUnitsSheafIso H).hom ≫ prod.snd).hom.app (op U) a)) := by
-  let J := Opens.grothendieckTopology X
-  let K := Opens.grothendieckTopology Y
-  let F := Opens.map g.base
-  let φ := (dualNumberUnitsSheafIso H).hom ≫ prod.snd
-  let E := (abelianSheafToGrpSheafPushforwardIso J K F).app Y.regularUnitSheaf
-  let b := Multiplicative.ofAdd a
-  let z := abelianSheafToGrpSheafObjEquiv ((F.sheafPushforwardContinuous _ J K).obj
-    Y.regularUnitSheaf) (op U) b
-  let m := ((abelianSheafToGrpSheaf J).map φ).hom.app (op U)
-  let c := abelianSheafToGrpSheafObjEquiv Y.regularUnitSheaf (F.op.obj (op U)) b
-  rw [infinitesimalUnitsProjection_def, ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app]
-  calc
-    (E.inv.hom.app (op U) ≫ m) c = m (E.inv.hom.app (op U) c) := GrpCat.comp_apply _ _ _
-    _ = m z :=
-      congrArg m (abelianSheafToGrpSheafPushforwardIso_inv_app_hom_app J K F _ _ _)
-    _ = _ := abelianSheafToGrpSheaf_map_hom_app_abelianSheafToGrpSheafObjEquiv φ (op U) b
+  abelianSheafToGrpSheafPushforwardMap (Opens.grothendieckTopology X)
+    (Opens.grothendieckTopology Y) (Opens.map g.base) ((dualNumberUnitsSheafIso H).hom ≫ prod.snd)
 
 /-- Reduction of units of the thickening to the scalar units on the original scheme. -/
 def dualNumberUnitsSheafReduction :
@@ -397,6 +357,15 @@ def dualNumberUnitsSheafReduction :
 theorem dualNumberUnitsSheafReduction_def :
     dualNumberUnitsSheafReduction H = (dualNumberUnitsSheafIso H).hom ≫ prod.fst :=
   (rfl)
+
+/-- Scalar reduction of the units of a dual-number thickening, as a map of group sheaves. -/
+@[expose] def dualNumberUnitsReductionToGrp :
+    ((Opens.map g.base).sheafPushforwardContinuous GrpCat (Opens.grothendieckTopology X)
+      (Opens.grothendieckTopology Y)).obj
+        ((abelianSheafToGrpSheaf (Opens.grothendieckTopology Y)).obj Y.regularUnitSheaf) ⟶
+      (abelianSheafToGrpSheaf (Opens.grothendieckTopology X)).obj X.regularUnitSheaf :=
+  abelianSheafToGrpSheafPushforwardMap (Opens.grothendieckTopology X)
+    (Opens.grothendieckTopology Y) (Opens.map g.base) (dualNumberUnitsSheafReduction H)
 
 /-- On sections, reduction of the unit sheaf is pullback by the zero section. -/
 theorem dualNumberUnitsSheafReduction_app

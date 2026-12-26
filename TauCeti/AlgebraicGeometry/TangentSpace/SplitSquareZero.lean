@@ -67,6 +67,13 @@ variable {K} {M N P : Type u}
   [AddCommGroup N] [Module K N] [Module Kᵐᵒᵖ N] [IsCentralScalar K N]
   [AddCommGroup P] [Module K P] [Module Kᵐᵒᵖ P] [IsCentralScalar K P]
 
+/-- The pullback of a split square-zero test scheme along `f` is the corresponding
+split square-zero base change of `X`. -/
+theorem isPullback_tangentTest {X : Scheme.{u}} (f : X ⟶ Spec (.of K)) :
+    IsPullback (pullback.snd (tangentTest K M).hom f) (pullback.fst (tangentTest K M).hom f)
+      f (Spec.map (CommRingCat.ofHom (algebraMap K (TrivSqZeroExt K M)))) :=
+  (IsPullback.of_hasPullback (tangentTest K M).hom f).flip
+
 /-- Contravariant map of split square-zero test schemes induced by a linear map. -/
 def tangentTestMap (f : M →ₗ[K] N) : tangentTest K N ⟶ tangentTest K M :=
   (algSpec (.of K)).map (CommAlgCat.ofHom (TrivSqZeroExt.map f)).op

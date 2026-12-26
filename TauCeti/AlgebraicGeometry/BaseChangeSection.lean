@@ -40,7 +40,8 @@ its base change `x₀'` agree under `T ×_S X ≅ T ×_{S'} X'`
 field, compatibly with morphisms of test schemes and with the iterated pullback isomorphism.
 
 Over an open `U` of `S`, a section `σ` of `g : Z ⟶ S` restricts functions on `g⁻¹ U` to `U`,
-giving the natural transformation `Scheme.Hom.sectionRestriction` and a
+giving the natural transformation
+`Scheme.Hom.sectionRestriction`, and a
 `Γ(S, U)`-algebra map `σ^* : Γ(Z, g⁻¹ U) → Γ(S, U)` (`sectionAlgHom`). More generally, a
 morphism `f : X ⟶ Y` over `S` induces a `Γ(S, ⊤)`-algebra homomorphism
 `Γ(Y, ⊤) →ₐ[Γ(S, ⊤)] Γ(X, ⊤)` (`Scheme.Hom.appTopAlgHom`).
@@ -442,6 +443,24 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.sectionRestriction_app
   -- The two pushforwards along identities are definitionally trivial on sections.
   change h.rightSheafMap.hom.app (Opposite.op U) = _
   simpa only [Scheme.Hom.id_preimage] using h.rightSheafMap_app U
+
+/-- Pullback of global sections on the restricted schemes agrees with section restriction
+on the corresponding opens. -/
+lemma _root_.AlgebraicGeometry.Scheme.Hom.restrictFunctorΓ_hom_app_resLE_appTop
+    {X Y : Scheme.{u}} (i : X ⟶ Y) {g : Y ⟶ X} (hi : i ≫ g = 𝟙 X) (U : X.Opens)
+    (r : Γ((g ⁻¹ᵁ U).toScheme, ⊤)) :
+    X.restrictFunctorΓ.hom.app (Opposite.op U)
+        ((i.resLE (g ⁻¹ᵁ U) U (preimage_preimage_of_comp_eq_id g hi U).ge).appTop r) =
+      (i.sectionRestriction hi).app (Opposite.op U)
+        (Y.restrictFunctorΓ.hom.app (Opposite.op (g ⁻¹ᵁ U)) r) := by
+  rw [Scheme.Hom.sectionRestriction_app]
+  -- On an open the presheaf comparison is its top-section isomorphism.
+  change U.topIso.hom ((i.resLE _ U (preimage_preimage_of_comp_eq_id g hi U).ge).appTop r) =
+    i.appLE (g ⁻¹ᵁ U) U (preimage_preimage_of_comp_eq_id g hi U).ge ((g ⁻¹ᵁ U).topIso.hom r)
+  have h := congrArg U.topIso.hom
+    (i.resLE_appTop_topIso_inv (preimage_preimage_of_comp_eq_id g hi U).ge
+      ((g ⁻¹ᵁ U).topIso.hom r))
+  simpa only [Iso.hom_inv_id_apply, Iso.inv_hom_id_apply] using h
 
 /-- The ring map `Γ(S, U) → Γ(Z, g⁻¹ U) → Γ(S, U)` of a section is the identity. -/
 theorem app_comp_appLE_of_comp_eq_id (U : S.Opens) :

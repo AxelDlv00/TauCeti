@@ -264,17 +264,19 @@ theorem _root_.Subgroup.eq_bot_iff_eq_bot_of_forall_mem_iff {A : Subgroup G} {B 
 
 /-- The isomorphism of subgroups restricted from an isomorphism of groups carrying the one onto the
 other. -/
+@[to_additive AddSubgroup.congrOfMapEq
+  /-- Restrict an isomorphism of additive groups to subgroups it carries onto each other. -/]
 def Subgroup.congrOfMapEq (e : G ≃* H) {A : Subgroup G} {B : Subgroup H}
     (h : A.map (e : G →* H) = B) : ↥A ≃* ↥B :=
   (e.subgroupMap A).trans (MulEquiv.subgroupCongr h)
 
-@[simp]
+@[to_additive (attr := simp) AddSubgroup.coe_congrOfMapEq_apply]
 theorem Subgroup.coe_congrOfMapEq_apply (e : G ≃* H) {A : Subgroup G} {B : Subgroup H}
     (h : A.map (e : G →* H) = B) (x : ↥A) : (Subgroup.congrOfMapEq e h x : H) = e (x : G) := by
   simp only [Subgroup.congrOfMapEq, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
     MulEquiv.coe_subgroupMap_apply]
 
-@[simp]
+@[to_additive (attr := simp) AddSubgroup.coe_congrOfMapEq_symm_apply]
 theorem Subgroup.coe_congrOfMapEq_symm_apply (e : G ≃* H) {A : Subgroup G} {B : Subgroup H}
     (h : A.map (e : G →* H) = B) (y : ↥B) :
     ((Subgroup.congrOfMapEq e h).symm y : G) = e.symm (y : H) := by
