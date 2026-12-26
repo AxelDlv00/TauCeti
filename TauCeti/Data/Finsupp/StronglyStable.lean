@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Data.Finsupp.LexSegment
+import TauCeti.Data.Finsupp.Multiset
 
 /-!
 # Strongly stable sets of monomials and Bigatti's formula
@@ -100,6 +101,21 @@ theorem IsLexSegment.isStronglyStable {d : ℕ} (hA : IsLexSegment e d A) :
 
 namespace IsStronglyStable
 
+/-- Replacing each variable of the factor `u` above `k` by `k` preserves membership of the
+product with `v` in an unbounded strongly stable family. -/
+theorem mapDomain_min_add_mem (hA : IsStronglyStable ⊤ A) (k : σ)
+    {u v : σ →₀ ℕ} (huv : u + v ∈ A) : mapDomain (min · k) u + v ∈ A := by
+  induction u using Finsupp.induction_add_single_one generalizing v with
+  | zero => simpa using huv
+  | add_single_one i u ih =>
+    have hu : u + (v + single i 1) ∈ A := by rwa [← add_assoc, add_right_comm u v]
+    have hv := ih hu
+    rw [mapDomain_add, mapDomain_single, add_right_comm]
+    rcases le_or_gt i k with hik | hik
+    · rwa [min_eq_left hik, add_assoc]
+    · rw [min_eq_right hik.le]
+      exact hA.add_single_mem hik (by rwa [add_assoc]) (by simp)
+
 variable [Fintype σ]
 
 /-- Let `A` be a strongly stable set of monomials below the bounds `e`. If `q` is at least every
@@ -158,6 +174,12 @@ theorem card_filter_monomialUpShadow (hA : IsStronglyStable e A) :
     have hlt : ∀ i < q, ((v - single q 1 : σ →₀ ℕ) i : ℕ∞) < e i := fun i hi ↦ by
       simpa [single_eq_of_ne hi.ne] using hv.2 i
     exact ⟨(hA.add_single_mem_monomialUpShadow_iff hq hlt).1 hv.1, hq, by simpa using hv.2 q⟩
+
+/-- Bigatti's formula without exponent bounds: the size of the upper shadow is the sum, over
+variables `i`, of the number of monomials whose support lies at indices at most `i`. -/
+theorem card_monomialUpShadow (hA : IsStronglyStable ⊤ A) :
+    A.monomialUpShadow.card = ∑ i : σ, #{u ∈ A | ∀ j ∈ u.support, j ≤ i} := by
+  simpa [ENat.natCast_lt_top] using hA.card_filter_monomialUpShadow
 
 end IsStronglyStable
 

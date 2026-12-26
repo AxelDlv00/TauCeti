@@ -598,6 +598,28 @@ theorem ncard_setOf_degree_eq {σ : Type*} [Fintype σ] (n : ℕ) :
   simpa [Set.ncard_univ, Nat.card_eq_fintype_card] using
     ncard_setOf_support_subset_degree_eq (Set.univ : Set σ) n
 
+/-- The number of degree-`d` exponent vectors outside a homogeneous finset is the total
+number of degree-`d` vectors minus the size of that finset. -/
+theorem ncard_setOf_degree_eq_sdiff {σ : Type*} [Fintype σ] {d : ℕ} {A : Finset (σ →₀ ℕ)}
+    (hA : ∀ u ∈ A, u.degree = d) :
+    ({u : σ →₀ ℕ | u.degree = d} \ (A : Set (σ →₀ ℕ))).ncard =
+      (Fintype.card σ).multichoose d - A.card := by
+  rw [Set.ncard_sdiff' (fun u hu ↦ hA u hu) (finite_of_degree_eq d),
+    ncard_setOf_degree_eq, Set.ncard_coe_finset]
+
+/-- Equal degrees determine the values at a common support cutoff when all lower values agree. -/
+theorem apply_eq_of_support_le_of_degree_eq {σ M : Type*} [LinearOrder σ] [AddCancelCommMonoid M]
+    {k : σ} {u v : σ →₀ M} (hu : ∀ j ∈ u.support, j ≤ k) (hv : ∀ j ∈ v.support, j ≤ k)
+    (h : ∀ i < k, u i = v i) (hd : u.degree = v.degree) : u k = v k := by
+  have hlt : u.filter (· < k) = v.filter (· < k) := by
+    ext i
+    by_cases hi : i < k <;> simp [hi, h]
+  have hgt {w : σ →₀ M} (hw : ∀ j ∈ w.support, j ≤ k) : w.filter (k < ·) = 0 :=
+    (filter_eq_zero_iff _ _).2 fun _ hi ↦ apply_eq_zero_of_support_le hw hi
+  rw [← filter_lt_add_single_add_filter_gt u k, ← filter_lt_add_single_add_filter_gt v k] at hd
+  simp only [hgt hu, hgt hv, hlt, add_zero, map_add, degree_single] at hd
+  exact add_left_cancel hd
+
 /-- For a fintype of variables with decidable equality, the exponent vectors of degree at most `n`
 form a fintype, enumerated degree by degree by `Finset.finsuppAntidiag`. -/
 instance fintypeDegreeLe {σ : Type*} [Fintype σ] [DecidableEq σ] (n : ℕ) :

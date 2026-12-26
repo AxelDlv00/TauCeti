@@ -151,6 +151,11 @@ theorem sum_smul_index_le {α R M N : Type*} [AddCommMonoid M] [SMulZeroClass R 
   simp only [Finsupp.sum, Finset.mul_sum]
   exact Finset.sum_le_sum fun a _ ↦ h_smul a (f a)
 
+/-- A finitely supported function vanishes above a bound on its support. -/
+theorem apply_eq_zero_of_support_le {σ M : Type*} [Preorder σ] [Zero M] {k i : σ}
+    {u : σ →₀ M} (hu : ∀ j ∈ u.support, j ≤ k) (hi : k < i) : u i = 0 :=
+  notMem_support_iff.1 fun h ↦ hi.not_ge (hu i h)
+
 variable {ι : Type*} [LinearOrder ι]
 
 /-- A finitely supported function splits into its values before `i`, at `i`, and after `i`. -/

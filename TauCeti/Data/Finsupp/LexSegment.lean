@@ -8,7 +8,8 @@ module
 public import Mathlib.Data.ENat.Basic
 public import Mathlib.Data.Finset.Max
 public import Mathlib.Data.Finsupp.Order
-public import TauCeti.Data.Finsupp.Weight
+public import TauCeti.Data.Finsupp.MonomialFiber
+import TauCeti.Data.Finsupp.MapDomain
 import TauCeti.Data.Finsupp.Multiset
 
 /-!
@@ -71,6 +72,8 @@ open Finset
 
 namespace Finset
 
+open Finsupp
+
 variable {σ : Type*} [DecidableEq σ] [Fintype σ]
 
 /-- The upper shadow of a finite set `A` of monomials: all products `X i * u` with `u ∈ A`,
@@ -96,6 +99,29 @@ theorem monomialUpShadow_monotone : Monotone (monomialUpShadow (σ := σ)) := fu
   obtain ⟨u, hu, i, rfl⟩ := mem_monomialUpShadow.1 hv
   exact add_single_mem_monomialUpShadow (h hu) i
 
+/-- A nonempty monomial family in at least two variables has strictly smaller cardinality
+than its upper shadow. -/
+theorem card_lt_card_monomialUpShadow {A : Finset (σ →₀ ℕ)} (hne : A.Nonempty)
+    {a b : σ} (hab : a ≠ b) : A.card < A.monomialUpShadow.card := by
+  let B := A.image fun u ↦ u + Finsupp.single b 1
+  have hB : B.card = A.card := card_image_of_injective _ fun _ _ h ↦ add_right_cancel h
+  rw [← hB]
+  apply card_lt_card
+  refine ssubset_iff_subset_ne.2 ⟨?_, ?_⟩
+  · intro w hw
+    obtain ⟨u, hu, rfl⟩ := mem_image.1 hw
+    exact add_single_mem_monomialUpShadow hu b
+  · intro he
+    obtain ⟨u, hu, hmax⟩ := A.exists_max_image (fun v ↦ v a) hne
+    have hw : u + Finsupp.single a 1 ∈ B := by
+      rw [he]
+      exact add_single_mem_monomialUpShadow hu a
+    obtain ⟨v, hv, hvu⟩ := mem_image.1 hw
+    have h := DFunLike.congr_fun hvu a
+    simp only [add_apply, Finsupp.single_eq_of_ne hab, add_zero,
+      Finsupp.single_eq_same] at h
+    exact (Nat.not_succ_le_self _) (h ▸ hmax v hv)
+
 /-- The upper shadow of a set of monomials of degree `d` consists of monomials of degree
 `d + 1`. -/
 theorem degree_eq_of_mem_monomialUpShadow {A : Finset (σ →₀ ℕ)} {d : ℕ}
@@ -104,11 +130,71 @@ theorem degree_eq_of_mem_monomialUpShadow {A : Finset (σ →₀ ℕ)} {d : ℕ}
   obtain ⟨u, hu, i, rfl⟩ := mem_monomialUpShadow.1 hv
   simp [hA u hu]
 
+open scoped Classical in
+/-- A shadow fibre comes from increasing a remaining exponent in the same fibre or
+increasing the fixed exponent in the preceding fibre. -/
+theorem monomialFiber_monomialUpShadow
+    (i : σ) (a : ℕ) (A : Finset (σ →₀ ℕ)) :
+    monomialFiber i a A.monomialUpShadow = (monomialFiber i a A).monomialUpShadow ∪
+      (if a = 0 then ∅ else monomialFiber i (a - 1) A) := by
+  classical
+  ext u
+  simp only [mem_monomialFiber, mem_union]
+  constructor
+  · rintro h
+    obtain ⟨v, hv, j, he⟩ := mem_monomialUpShadow.1 h
+    by_cases hj : j = i
+    · subst j
+      have hval : v i + 1 = a := by
+        simpa only [add_apply, single_eq_same, restore_apply_eq] using DFunLike.congr_fun he i
+      have ha : a ≠ 0 := by omega
+      have hsa : a - 1 + 1 = a := by omega
+      right
+      rw [ite_eq_right ha, mem_monomialFiber]
+      rw [← hsa, restore_succ] at he
+      exact add_right_cancel he ▸ hv
+    · have hval : v i = a := by
+        simpa only [add_apply, single_eq_of_ne (Ne.symm hj), add_zero, restore_apply_eq]
+          using DFunLike.congr_fun he i
+      rw [← restore_subtypeDomain i v, hval, ← restore_add_other i a _ ⟨j, hj⟩] at he
+      left
+      refine mem_monomialUpShadow.2 ⟨_, mem_monomialFiber.2 ?_, ⟨j, hj⟩,
+        restore_injective i a he⟩
+      rwa [← hval, restore_subtypeDomain]
+  · rintro (h | h)
+    · obtain ⟨v, hv, j, rfl⟩ := mem_monomialUpShadow.1 h
+      rw [restore_add_other]
+      exact add_single_mem_monomialUpShadow (mem_monomialFiber.1 hv) j.val
+    · by_cases ha : a = 0
+      · simp [ha] at h
+      · rw [ite_eq_right ha, mem_monomialFiber] at h
+        have hsa : a - 1 + 1 = a := by omega
+        rw [← hsa, restore_succ]
+        exact add_single_mem_monomialUpShadow h i
+
 end Finset
 
 namespace Finsupp
 
 variable {σ : Type*} [LinearOrder σ]
+
+/-- If `v` is supported at indices at most `k`, cutting off `u` at `k` preserves `u ≤ v`
+in lex order whenever the two exponent vectors have the same degree. -/
+theorem toLex_mapDomain_min_le_of_toLex_le {k : σ} {u v : σ →₀ ℕ}
+    (hv : ∀ j ∈ v.support, j ≤ k) (hd : u.degree = v.degree)
+    (h : toLex u ≤ toLex v) : toLex (u.mapDomain (min · k)) ≤ toLex v := by
+  by_contra! hn
+  rw [Finsupp.Lex.lt_iff] at hn
+  obtain ⟨j, hj, hlt⟩ := hn
+  simp only [ofLex_toLex] at hj hlt
+  have hjk : j ≤ k := support_mapDomain_min_le k u j
+    (mem_support_iff.2 (Nat.ne_of_gt (Nat.zero_le _ |>.trans_lt hlt)))
+  rcases hjk.eq_or_lt with rfl | hjk
+  · exact hlt.ne (apply_eq_of_support_le_of_degree_eq hv (support_mapDomain_min_le _ u) hj
+      ((degree_mapDomain _ u).trans hd).symm)
+  · exact h.not_gt (Finsupp.Lex.lt_iff.2 ⟨j, fun i hi ↦ (hj i hi).trans
+      (mapDomain_min_apply_of_lt u (hi.trans hjk)),
+      hlt.trans_eq (mapDomain_min_apply_of_lt u hjk)⟩)
 
 /-- The case `q < i` of `Finsupp.toLex_le_toLex_tsub_single`, where `X i` does not occur in
 `v`. -/

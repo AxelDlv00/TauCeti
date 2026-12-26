@@ -47,6 +47,9 @@ holds at `a` (`Finsupp.subtypeDomain_single_of_pos`), and `0` otherwise
 The push-forward along a monotone map out of a linear order is supported on a chain
 (`Finsupp.isChain_support_mapDomain`).
 
+Pushing indices down to a cutoff `k` preserves the coefficients strictly below `k` and
+leaves no support above `k`.
+
 Pushing forward along a strictly monotone map of linearly ordered indices preserves and reflects
 the strict and non-strict lexicographic orders, since the relabeled functions vanish off the image
 and the order relabels the positions where they first differ.
@@ -55,6 +58,24 @@ and the order relabels the positions where they first differ.
 public section
 
 namespace Finsupp
+
+/-- Moving every index above `k` down to `k` does not change any value strictly below `k`. -/
+@[simp] theorem mapDomain_min_apply_of_lt {σ M : Type*} [LinearOrder σ] [AddCommMonoid M]
+    {i k : σ} (u : σ →₀ M) (hi : i < k) : u.mapDomain (min · k) i = u i := by
+  classical
+  have hj (j : σ) : i = min j k ↔ i = j := by
+    rw [eq_comm, min_eq_iff, eq_comm (a := j)]
+    simp only [hi.ne', false_and, or_false]
+    exact ⟨And.left, fun h ↦ ⟨h, h ▸ hi.le⟩⟩
+  simp only [mapDomain_apply, single_apply, hj, sum_ite_self_eq]
+
+/-- The image of a finitely supported function under the index cutoff `min · k` is supported
+at indices at most `k`. -/
+theorem support_mapDomain_min_le {σ M : Type*} [LinearOrder σ] [AddCommMonoid M]
+    (k : σ) (u : σ →₀ M) : ∀ i ∈ (u.mapDomain (min · k)).support, i ≤ k := by
+  intro i hi
+  obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp (mapDomain_support hi)
+  exact min_le_right j k
 
 /-- A finitely supported function on pairs is the diagonal push-forward of `α` exactly when
 it is supported on the diagonal and its push-forward along the first projection is `α`. -/
