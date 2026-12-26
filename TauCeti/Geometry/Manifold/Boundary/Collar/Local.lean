@@ -261,6 +261,44 @@ theorem coe_homeomorphNormalIioOpens {ε : ℝ} (t : normalIioOpens ε) :
 theorem coe_homeomorphNormalIioOpens_symm {ε : ℝ} (r : Ico (0 : ℝ) ε) :
     ((homeomorphNormalIioOpens ε).symm r : EuclideanHalfSpace 1) = normalRay r := (rfl)
 
+/-- The real normal coordinate on the open initial segment of height `ε`. -/
+@[expose] def normalCoordinate {ε : ℝ} (s : normalIioOpens ε) : ℝ :=
+  homeomorphNormalIioOpens ε s
+
+/-- Reading the normal coordinate after constructing a point from a depth returns that depth. -/
+theorem normalCoordinate_symm {ε : ℝ} (t : Ico (0 : ℝ) ε) :
+    normalCoordinate ((homeomorphNormalIioOpens ε).symm t) = (t : ℝ) := by
+  rw [normalCoordinate, Homeomorph.apply_symm_apply]
+
+/-- The normal coordinate determines a point of the open initial segment. -/
+theorem normalCoordinate_injective {ε : ℝ} : Function.Injective (@normalCoordinate ε) :=
+  Subtype.val_injective.comp (homeomorphNormalIioOpens ε).injective
+
+/-- The normal coordinate of a point of the open initial segment lies in its depth interval. -/
+theorem normalCoordinate_mem {ε : ℝ} (s : normalIioOpens ε) :
+    normalCoordinate s ∈ Ico (0 : ℝ) ε := (homeomorphNormalIioOpens ε s).property
+
+/-- Reading the normal coordinate of a point of the open initial segment is `C^k`. -/
+theorem contMDiff_normalCoordinate {ε : ℝ} {k : WithTop ℕ∞} :
+    ContMDiff (𝓡∂ 1) 𝓘(ℝ) k (@normalCoordinate ε) := by
+  have h : @normalCoordinate ε = (fun t : EuclideanHalfSpace 1 ↦ t.val 0) ∘ Subtype.val :=
+    funext fun s ↦ coe_homeomorphNormalIioOpens s
+  rw [h]
+  exact contMDiff_val_zero.comp contMDiff_subtypeVal
+
+/-- A `C^k` real reparametrization that maps one normal interval into another gives a
+`C^k` map between the corresponding open initial segments. -/
+theorem contMDiff_inNormalCoordinates {ε δ : ℝ} {k : WithTop ℕ∞} {f : ℝ → ℝ}
+    (hf : MapsTo f (Ico 0 ε) (Ico 0 δ))
+    (hsmooth : ∀ t ∈ Ico 0 ε, ContDiffAt ℝ k f t) :
+    ContMDiff (𝓡∂ 1) (𝓡∂ 1) k (fun s : normalIioOpens ε ↦
+      (homeomorphNormalIioOpens δ).symm ⟨f (normalCoordinate s), hf (normalCoordinate_mem s)⟩) := by
+  apply (ContMDiff.subtypeVal_comp_iff (normalIioOpens δ) _).1
+  simp only [Function.comp_def, coe_homeomorphNormalIioOpens_symm]
+  exact ContMDiff.normalRay (fun s ↦
+    (hsmooth _ (normalCoordinate_mem s)).contMDiffAt.comp s (contMDiff_normalCoordinate s))
+    (fun s ↦ (hf (normalCoordinate_mem s)).1)
+
 /-- The interval reading sends the origin of the open initial segment to the origin of `[0, ε)`. -/
 @[simp]
 theorem homeomorphNormalIioOpens_normalIioOpensZero {ε : ℝ} (hε : 0 < ε) :
