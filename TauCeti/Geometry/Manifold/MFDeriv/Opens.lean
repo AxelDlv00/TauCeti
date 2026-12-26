@@ -25,7 +25,9 @@ the whole manifold, by arbitrary values off the subset, changes neither its smoo
 differential at the points of the subset (`TauCeti.contMDiffAt_extend_subtypeVal_iff`,
 `TauCeti.Manifold.mvfderiv_extend_subtype_val`). The differential of a `C¹` map on an open
 subset of a normed space depends continuously on the point
-(`TauCeti.Manifold.continuous_mfderiv_of_contMDiff_opens`). Likewise the restriction
+(`TauCeti.Manifold.continuous_mfderiv_of_contMDiff_opens`). For a map between open subsets, an
+ambient representative computes its differential by the ordinary Fréchet derivative
+(`TauCeti.Manifold.exists_fderiv_eq_mfderiv_of_opens`). Likewise the restriction
 `f⁻¹(U) → U` of a map to the preimage of an open subset has the differential of the map
 (`TauCeti.Manifold.mfderiv_restrictPreimage`), and so the same tangent image
 (`TauCeti.Manifold.mem_range_mfderiv_restrictPreimage_iff`). This restriction also preserves
@@ -94,6 +96,24 @@ theorem range_mfderiv_subtype_val_comp {U : Opens M} {f : N → U} (x : N) :
       rw [mfderiv_subtype_val_comp_apply]; exact tangentSpaceOpenEquiv_apply _ _⟩
   · rintro ⟨_, ⟨v, rfl⟩, rfl⟩
     exact ⟨v, by rw [mfderiv_subtype_val_comp_apply]; exact (tangentSpaceOpenEquiv_apply _ _).symm⟩
+
+/-- A map between open subsets of normed spaces has an ambient representative whose derivative
+at the chosen point agrees with the manifold derivative of the original map. -/
+theorem exists_fderiv_eq_mfderiv_of_opens {U : Opens E} {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] {V : Opens F} (t : U → V) (x : U) :
+    ∃ q : E → F, Subtype.val ∘ t = q ∘ Subtype.val ∧
+      ∀ v, fderiv 𝕜 q x v = mfderiv 𝓘(𝕜, E) 𝓘(𝕜, F) t x v := by
+  let : Nonempty U := ⟨x⟩
+  let e := U.isOpen.isOpenEmbedding_subtypeVal.toOpenPartialHomeomorph (Subtype.val : U → E)
+  let q : E → F := fun y ↦ (t (e.symm y) : F)
+  have hq : Subtype.val ∘ t = q ∘ Subtype.val := funext fun y ↦
+    congrArg (fun z ↦ (t z : F))
+      (U.isOpen.isOpenEmbedding_subtypeVal.toOpenPartialHomeomorph_left_inv _ (x := y)).symm
+  refine ⟨q, hq, fun v ↦ ?_⟩
+  have h := mfderiv_apply_of_subtype_val_comp_eq (I := 𝓘(𝕜, E)) (I' := 𝓘(𝕜, F))
+    (x := x) hq v
+  rw [mfderiv_eq_fderiv] at h
+  exact h.symm
 
 /-- The differential of a map vanishes at a point of an open subset exactly when the differential
 of its restriction to that subset does. No differentiability is assumed: where the map is not
